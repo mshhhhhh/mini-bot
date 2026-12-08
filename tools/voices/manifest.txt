@@ -1,0 +1,11 @@
+hello	你好
+hi	嗨
+happy	好开心
+what	叫我吗
+here	我在这
+ok	好的
+go	出发
+love	喜欢你
+sleepy	困了
+lowbat	没电了
+startup	启动
