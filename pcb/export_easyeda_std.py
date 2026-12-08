@@ -24,15 +24,15 @@ def gid() -> str:
     return f"gge{_gid}"
 
 def build_easyeda_json():
-    # 读取用户示例文件的标准版环境配置（layers/objects/DRCRULE/routerRule）
-    tpl_path = r"c:\Users\17958\Downloads\PCB_PCB_AI连线版本_补GND过孔_2026-12-08.json"
+    # 读取现有标准版 JSON 的环境配置（layers/objects/DRCRULE/routerRule）
+    tpl_path = os.path.join(HERE, "easyeda_std", "PCB_MiniBot_EasyEDA_Std.json")
     with open(tpl_path, encoding="utf-8") as f:
         tpl = json.load(f)
 
     fps = b.build_components()
     boost = []
     best = None
-    for attempt in range(6):
+    for attempt in range(20):
         nets, segs, vias, unrouted = b.route_board(fps, boost, seed=attempt)
         if best is None or len(unrouted) < len(best[3]):
             best = (nets, segs, vias, unrouted)
@@ -42,6 +42,7 @@ def build_easyeda_json():
             if u[0] not in boost and u[0] != "GND":
                 boost.append(u[0])
     nets, segs, vias, unrouted = best
+    print(f"EasyEDA export: unrouted={len(unrouted)} {unrouted}", flush=True)
 
     shapes = []
 

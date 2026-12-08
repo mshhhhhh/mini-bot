@@ -95,18 +95,18 @@ def build_components() -> List[Footprint]:
         u1.pads.append(Pad("U1", str(k + 23), 9.0 + k * 2.54, 66.4, 0.95, 1.40, net, "circle", lbl))
     fps.append(u1)
 
-    # 3. U2: DRV8833 红色电机驱动板 (21x18mm, 2x8P, row spacing 15.24mm)
-    u2_top = [("VM", "5V"), ("NC", ""), ("GND", "GND"), ("AO1", "ML_1"),
-              ("AO2", "ML_2"), ("BO2", "MR_2"), ("BO1", "MR_1"), ("GND", "GND")]
-    u2_bot = [("NC", ""), ("AIN2", "MOT_L2"), ("AIN1", "MOT_L1"), ("STBY", "3V3"),
+    # 3. U2: DRV8833 红色电机驱动板 (21x18mm, 2x8P, row spacing 15.24mm, 正面芯片朝上)
+    u2_top = [("NC", ""), ("AIN2", "MOT_L2"), ("AIN1", "MOT_L1"), ("STBY", "3V3"),
               ("BIN1", "MOT_R1"), ("BIN2", "MOT_R2"), ("NC", ""), ("GND", "GND")]
+    u2_bot = [("VM", "5V"), ("NC", ""), ("GND", "GND"), ("AO1", "ML_1"),
+              ("AO2", "ML_2"), ("BO2", "MR_2"), ("BO1", "MR_1"), ("GND", "GND")]
     u2 = Footprint("U2", "DRV8833_Red", "DRV8833 Motor Driver 2x8P", 19.89, 26.62,
                    rect=(9.4, 17.6, 30.4, 35.6), text_pos=(19.9, 26.6))
     for k, (lbl, net) in enumerate(u2_top):
-        u2.pads.append(Pad("U2", str(k + 1), 11.0 + k * 2.54, 19.0, 0.95, 1.40, net,
-                           "rect" if k == 0 else "circle", lbl))
+        u2.pads.append(Pad("U2", str(k + 1), 11.0 + k * 2.54, 19.0, 0.95, 1.40, net, "circle", lbl))
     for k, (lbl, net) in enumerate(u2_bot):
-        u2.pads.append(Pad("U2", str(k + 9), 11.0 + k * 2.54, 34.24, 0.95, 1.40, net, "circle", lbl))
+        u2.pads.append(Pad("U2", str(k + 9), 11.0 + k * 2.54, 34.24, 0.95, 1.40, net,
+                           "rect" if k == 0 else "circle", lbl))
     fps.append(u2)
 
     # 4. U3: 鹿小班 MAX98357 功放一体板 (24x13mm, 1x8P)
