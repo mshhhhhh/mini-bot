@@ -353,7 +353,7 @@ def route_board(fps: List[Footprint], boost_nets: Optional[List[str]] = None, se
                     tv = to[row + x]
                     if tv > 0 and tv != cur_nid:
                         other_w = tw[row + x] / 100.0
-                        rc = max(2, int(math.ceil((width_mm / 2.0 + other_w / 2.0 + 0.25) / GRID)))
+                        rc = max(2, int(math.ceil((width_mm / 2.0 + other_w / 2.0 + 0.18) / GRID)))
                         mark_disk(ob, x, y, rc)
         # 膨胀其他网络焊盘（含正方形焊盘角尖余量 +0.16mm）
         for p in all_pads:
@@ -362,11 +362,11 @@ def route_board(fps: List[Footprint], boost_nets: Optional[List[str]] = None, se
                 continue
             gx, gy = to_grid(p.x, p.y)
             eff_r = (p.size / 2.0) * (1.28 if p.shape == "rect" else 1.0)
-            rr = int(math.ceil((eff_r + width_mm / 2.0 + 0.27) / GRID))
+            rr = int(math.ceil((eff_r + width_mm / 2.0 + 0.19) / GRID))
             mark_disk(obs[0], gx, gy, rr)
             mark_disk(obs[1], gx, gy, rr)
-        # 膨胀异网过孔 (外径 0.80mm -> 半径 0.40mm)
-        vr = int(math.ceil((0.40 + width_mm / 2.0 + 0.21) / GRID))
+        # 膨胀异网过孔 (外径 0.60mm -> 半径 0.30mm)
+        vr = int(math.ceil((0.30 + width_mm / 2.0 + 0.18) / GRID))
         for y in range(GH):
             row = y * GW
             for x in range(GW):
@@ -392,7 +392,7 @@ def route_board(fps: List[Footprint], boost_nets: Optional[List[str]] = None, se
                 vb[gy * GW + gx] = 0  # 焊盘中心本身可用（换层时不生成额外过孔）
             else:
                 eff_r = (p.size / 2.0) * (1.25 if p.shape == "rect" else 1.0)
-                rr = int(math.ceil((eff_r + 0.40 + 0.22) / GRID))
+                rr = int(math.ceil((eff_r + 0.30 + 0.19) / GRID))
                 mark_disk(vb, gx, gy, rr)
         for l in range(2):
             to = trace_owner[l]
@@ -403,10 +403,10 @@ def route_board(fps: List[Footprint], boost_nets: Optional[List[str]] = None, se
                     tv = to[row + x]
                     if tv > 0 and tv != cur_nid:
                         other_w = tw[row + x] / 100.0
-                        vtr = int(math.ceil((0.40 + other_w / 2.0 + 0.22) / GRID))
+                        vtr = int(math.ceil((0.30 + other_w / 2.0 + 0.19) / GRID))
                         mark_disk(vb, x, y, vtr)
-        # 禁止与任何已有过孔距离过近 (钻孔中心距 >= 0.50 + 0.35 = 0.85mm)
-        vvr = int(math.ceil(0.95 / GRID))
+        # 禁止与任何已有过孔距离过近 (钻孔中心距 >= 0.70mm)
+        vvr = int(math.ceil(0.75 / GRID))
         for y in range(GH):
             row = y * GW
             for x in range(GW):
@@ -540,7 +540,7 @@ def route_board(fps: List[Footprint], boost_nets: Optional[List[str]] = None, se
                     is_pad = any((abs(prev[0] - pgx) <= 1 and abs(prev[1] - pgy) <= 1) for pgx, pgy, _ in pad_cells.get(nid, []))
                     if not is_pad:
                         vx, vy = from_grid(prev[0], prev[1])
-                        vias.append(Via(vx, vy, 0.5, 0.80, net))
+                        vias.append(Via(vx, vy, 0.3, 0.60, net))
                         via_owner[prev[1] * GW + prev[0]] = nid
                     seg_start = cur
                     prev_dir = None
