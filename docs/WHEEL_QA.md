@@ -37,3 +37,25 @@
    - 如果想直接把转接件/联轴器粘在齿轮上，先用砂纸把接触面打毛、酒精擦干净，涂 **AB 胶** 压紧固化 24 小时，强度比锡焊高得多且不伤金属。
 
 > 后续只需测量两个轮子的**圆心距**和**大小轮半径差**，即可在 `case/minibot_chassis.stl` 侧壁上直接补上小轮固定螺丝孔。
+
+---
+
+## 摄像头调试与代码修改记录（2026-12-09）
+
+### 修改了什么
+文件：`firmware/MiniBot/camera.cpp`
+
+1. **`camBegin()` 中新增 `c.sccb_i2c_port = 1;`**
+   - 显式指定摄像头 SCCB 使用硬件 `I2C_NUM_1`。
+2. **增强 `camSccbDiag()` 诊断输出**
+   - 扫描前先配置 `SDA(GPIO4)`、`SCL(GPIO5)` 为 `INPUT_PULLUP` 并打印空闲电平（`SDA(GPIO4)=... SCL(GPIO5)=...`）。
+   - 将 `Wire1` 诊断扫描频率从 `100kHz` 降为 `20kHz`（`Wire1.begin(CAM_PIN_SIOD, CAM_PIN_SIOC, 20000)`）。
+
+### 为什么修改
+1. **修复 I2C 端口冲突**：
+   - `MiniBot.ino` 在初始化摄像头前已经调用 `Wire.begin(I2C_SDA, I2C_SCL, I2C_FREQ)`（GPIO 41/42）占用了默认的 `I2C_NUM_0`（OLED + ES7210 共用）。
+   - 原 `camera.cpp` 中 `camera_config_t c = {};` 未设置 `c.sccb_i2c_port`，默认值为 `0`（`I2C_NUM_0`），导致 `esp_camera_init(&c)` 与 `Wire` 发生 I2C 端口冲突。改为 `1` 后，摄像头独占 `I2C_NUM_1`，不再与 `Wire` 冲突。
+2. **便于定位无 ACK 的硬件原因**：
+   - 打印 `SDA/SCL` 空闲电平可直接判断总线是否短路或被拉死在低电平。
+   - 探索者配套 18 针红板 OV2640 很多批次不带板载 SCCB 上拉电阻，长杜邦线在 `100kHz` 下仅靠 ESP32 内部弱上拉容易丢 ACK，降频到 `20kHz` 更利于排查总线通信与硬件故障。
+   - 实测将 OLED（自带上拉电阻）并联到 `GPIO 4/5` 后，`camSccbDiag()` 可正常扫出 OLED 地址 `0x3C`，证实 ESP32 I2C1、GPIO 4/5 及代码均正常，当前 OV2640 模块通电冰凉且无 `0x30` 应答，判定为摄像头模块本身硬件/接线问题。

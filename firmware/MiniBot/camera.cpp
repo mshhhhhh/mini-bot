@@ -6,8 +6,15 @@ static bool ready = false;
 bool camReady() { return ready; }
 
 static void camSccbDiag() {
-  Wire1.begin(CAM_PIN_SIOD, CAM_PIN_SIOC, 100000);
-  Serial.print("[CAM] SCCB 扫描:");
+  pinMode(CAM_PIN_SIOD, INPUT_PULLUP);
+  pinMode(CAM_PIN_SIOC, INPUT_PULLUP);
+  delay(2);
+  Serial.printf("[CAM] SCCB 空闲电平: SDA(GPIO%d)=%d SCL(GPIO%d)=%d\n",
+                CAM_PIN_SIOD, digitalRead(CAM_PIN_SIOD),
+                CAM_PIN_SIOC, digitalRead(CAM_PIN_SIOC));
+
+  Wire1.begin(CAM_PIN_SIOD, CAM_PIN_SIOC, 20000);  // 20kHz 低速扫描，排除长杜邦线/弱上拉影响
+  Serial.print("[CAM] SCCB 扫描(20kHz):");
   for (uint8_t a = 1; a < 127; a++) {
     Wire1.beginTransmission(a);
     if (Wire1.endTransmission(true) == 0) {
@@ -36,6 +43,7 @@ bool camBegin() {
   c.pin_href = CAM_PIN_HREF;
   c.pin_sccb_sda = CAM_PIN_SIOD;
   c.pin_sccb_scl = CAM_PIN_SIOC;
+  c.sccb_i2c_port = 1;               // I2C0 已被 Wire(OLED/ES7210) 占用，摄像头必须用 I2C1
   c.pin_pwdn = CAM_PIN_PWDN;
   c.pin_reset = CAM_PIN_RESET;
   c.xclk_freq_hz = 20000000;
