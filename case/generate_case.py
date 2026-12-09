@@ -23,14 +23,14 @@ INNER_L = 76.0   # Y: -38 .. +38 (Y负=前, Y正=后)
 OUTER_W = INNER_W + 2 * WALL  # 86.8
 OUTER_L = INNER_L + 2 * WALL  # 80.8
 
-CHASSIS_H = 34.0  # 下底盘总高
-TOP_H     = 44.0  # 上盖高度
+CHASSIS_H = 31.0  # 下底盘总高（紧凑低重心版）
+TOP_H     = 54.0  # 上盖高度（紧凑容纳上方居中 2.42 寸大屏 + 下巴居中 OV2640）
 TILT_DEG  = 15.0  # 正面仰角
 
 # PCB M3 孔距
 PCB_HOLE_X = 71.0 / 2.0  # 35.5
 PCB_HOLE_Y = 63.0 / 2.0  # 31.5
-PCB_Z      = 24.0        # PCB 底面高度
+PCB_Z      = 21.0        # PCB 底面高度（紧贴 18650 电池上方，压低整机高度）
 
 # N20 电机 (12x10x24 + 10mm 轴)
 N20_Y = 2.0
@@ -183,18 +183,18 @@ def build_chassis():
     m.add_box(-ox, -oy, WALL, ox, -iy, CHASSIS_H)
     m.add_box(-ox, iy, WALL, ox, oy, CHASSIS_H)
 
-    # 3. 左墙 (-X): 留 N20 左电机轴孔 (5x5方孔, 中心 Y=2, Z=11) + ESP32 USB 调试口 (Y=8..32, Z=25..33)
+    # 3. 左墙 (-X): 留 N20 左电机轴孔 (5x5方孔, 中心 Y=2, Z=11) + ESP32 USB 调试口 (Y=8..32, Z=22..30)
     left_cuts = [
         (N20_Y - 2.6, N20_Y + 2.6, N20_Z - 2.6, N20_Z + 2.6),
-        (8.0, 32.0, 25.0, 33.0),
+        (8.0, 32.0, 22.0, 30.0),
     ]
     m.add_wall_with_cutouts_x(-ox, -ix, -iy, iy, WALL, CHASSIS_H, left_cuts)
 
-    # 4. 右墙 (+X): 留 N20 右电机轴孔 + Type-C 充电口 (Y=-18..-5, Z=25..33) + 电源开关槽 (Y=14..24, Z=25..32)
+    # 4. 右墙 (+X): 留 N20 右电机轴孔 + Type-C 充电口 (Y=-18..-5, Z=22..30) + 电源开关槽 (Y=14..24, Z=22..29)
     right_cuts = [
         (N20_Y - 2.6, N20_Y + 2.6, N20_Z - 2.6, N20_Z + 2.6),
-        (-18.0, -5.0, 25.0, 33.0),
-        (14.0, 24.0, 25.0, 32.0),
+        (-18.0, -5.0, 22.0, 30.0),
+        (14.0, 24.0, 22.0, 29.0),
     ]
     m.add_wall_with_cutouts_x(ix, ox, -iy, iy, WALL, CHASSIS_H, right_cuts)
 
@@ -268,11 +268,11 @@ def build_top_shell():
     y_thick = WALL / math.cos(math.radians(TILT_DEG))
 
     # 开孔列表: (x0, x1, z0, z1)
-    # 左侧 OLED 26x25 (可见视窗 24.5x16mm, 居中于 X=-15, Z=21)
-    # 右侧 OV2640 镜头 (Ø17mm 方形/八角开孔 17.4x17.4mm, 居中于 X=+17, Z=22)
+    # 下巴居中: OV2640 镜头 (Ø16.8mm 方形开孔 16.8x16.8mm, 居中于 X=0, Z=11.6)
+    # 上方居中: 2.42 寸 OLED 大屏 (外形 71x43.5mm, 可视视窗 56.0x28.0mm, 居中于 X=0, Z=37.0)
     front_cuts = [
-        (-27.25, -2.75, 13.0, 29.0),   # OLED 视窗
-        (8.3, 25.7, 13.3, 30.7),       # OV2640 镜头孔 (17.4x17.4mm)
+        (-8.4, 8.4, 3.2, 20.0),        # 下巴居中 OV2640 镜头孔 (16.8x16.8mm)
+        (-28.0, 28.0, 23.0, 51.0),     # 上方居中 2.42 寸 OLED 大视窗 (56x28mm)
     ]
     xs = sorted(set([-ix, ix] + [v for c in front_cuts for v in (c[0], c[1])]))
     zs = sorted(set([0.0, H] + [v for c in front_cuts for v in (c[2], c[3])]))
@@ -320,8 +320,8 @@ inner_w = 82.0;   // 适配 78mm PCB
 inner_l = 76.0;   // 适配 70mm PCB
 outer_w = inner_w + 2*wall;
 outer_l = inner_l + 2*wall;
-chassis_h = 34.0;
-top_h = 44.0;
+chassis_h = 31.0;
+top_h = 54.0;
 tilt_deg = 15.0;
 
 module chassis() {
@@ -332,9 +332,9 @@ module chassis() {
                 translate([-outer_w/2, -outer_l/2, 0]) cube([outer_w, outer_l, chassis_h]);
                 translate([-inner_w/2, -inner_l/2, wall]) cube([inner_w, inner_l, chassis_h]);
             }
-            // 4x PCB M3 支撑柱 (孔距 71x63mm, 高度 24mm)
+            // 4x PCB M3 支撑柱 (孔距 71x63mm, 高度 21mm)
             for (sx = [-35.5, 35.5], sy = [-31.5, 31.5])
-                translate([sx, sy, wall]) cylinder(h=24-wall, r=3.4);
+                translate([sx, sy, wall]) cylinder(h=21-wall, r=3.4);
             // 双 N20 电机座 (12x10x24mm)
             for (side = [-1, 1]) {
                 x0 = (side == -1) ? -inner_w/2 : inner_w/2 - 24.5;
@@ -351,10 +351,10 @@ module chassis() {
         }
         translate([-outer_w/2-1, 2, 11]) rotate([0,90,0]) cylinder(h=outer_w+2, r=2.6);
         // 右侧 Type-C 充电口 & 电源开关
-        translate([inner_w/2-1, -18, 25]) cube([wall+2, 13, 8]);
-        translate([inner_w/2-1, 14, 25]) cube([wall+2, 10, 7]);
+        translate([inner_w/2-1, -18, 22]) cube([wall+2, 13, 8]);
+        translate([inner_w/2-1, 14, 22]) cube([wall+2, 10, 7]);
         // 左侧 ESP32 USB 调试口
-        translate([-outer_w/2-1, 8, 25]) cube([wall+2, 24, 8]);
+        translate([-outer_w/2-1, 8, 22]) cube([wall+2, 24, 8]);
         // 底部 GS28 喇叭出音槽
         for (k = [-2:2])
             translate([-10.5, -21 + k*4.2 - 1.1, -1]) cube([21, 2.2, wall+2]);
@@ -384,10 +384,10 @@ module top_shell() {
             translate([-inner_w/2, -inner_l/2, -1]) cube([inner_w, inner_l, 0.1]);
             translate([-inner_w/2, -inner_l/2 + dx, top_h - wall]) cube([inner_w, inner_l - dx, 0.1]);
         }
-        // 正面 OLED 视窗 (24.5x16mm)
-        translate([-27.25, -outer_l/2 - 5, 13]) cube([24.5, 25, 16]);
-        // 正面 OV2640 镜头孔 (Ø17mm)
-        translate([17, -outer_l/2 + 6, 22]) rotate([90 - tilt_deg, 0, 0]) cylinder(h=25, d=17.0, center=true);
+        // 正面上方居中 2.42 寸 OLED 视窗 (56.0x28.0mm, 中心 Z=37.0)
+        translate([-28.0, -outer_l/2 - 5, 23.0]) cube([56.0, 25, 28.0]);
+        // 下巴居中 OV2640 镜头孔 (Ø16.8mm, 中心 Z=11.6)
+        translate([0, -outer_l/2 + 3.1, 11.6]) rotate([90 - tilt_deg, 0, 0]) cylinder(h=25, d=16.8, center=true);
         // 顶部穿线孔
         translate([-9, roof_cy - 7, top_h - wall - 1]) cube([18, 14, wall + 2]);
     }
@@ -402,62 +402,59 @@ translate([0, 0, chassis_h + 6]) top_shell();
 # ==================== 生成三视图 SVG 预览 ====================
 def save_preview_svg(path):
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="960" height="460" viewBox="0 0 960 460" style="background:#141820;font-family:sans-serif">
-  <text x="24" y="34" fill="#e6edf3" font-size="18" font-weight="bold">MiniBot 瓦力履带小车外壳（正面 15° 仰角 · 双件分体打印）</text>
-  <text x="24" y="56" fill="#8b949e" font-size="12">整机主体 86.8×80.8×78mm | 适配 78×70mm 主板 + 双 N20 + 18650 + GS28 3W 喇叭 + OLED + OV2640 + Ø55 四麦灯环</text>
+  <text x="24" y="34" fill="#e6edf3" font-size="18" font-weight="bold">MiniBot 瓦力风外壳（矮胖紧凑版 · 2.42 寸大屏 + 下巴摄像头 · 15° 仰角）</text>
+  <text x="24" y="56" fill="#8b949e" font-size="12">整机主体 86.8×80.8×85mm（近 1:1 萌系比例）| 78×70mm 主板 + 双 N20 + 18650 + GS28 喇叭 + 2.42" OLED + 下巴 OV2640 + Ø55 四麦</text>
 
   <!-- 1. 正视图 (Front View) -->
   <g transform="translate(60, 100)">
-    <text x="108" y="-12" fill="#58a6ff" font-size="13" text-anchor="middle">正视图 (Front)</text>
-    <!-- 左右履带轮子 (35mm宽) -->
-    <rect x="-55" y="165" width="50" height="105" rx="8" fill="#21262d" stroke="#8b949e" stroke-width="2"/>
-    <rect x="222" y="165" width="50" height="105" rx="8" fill="#21262d" stroke="#8b949e" stroke-width="2"/>
-    <text x="-30" y="222" fill="#8b949e" font-size="10" text-anchor="middle">履带轮</text>
-    <text x="247" y="222" fill="#8b949e" font-size="10" text-anchor="middle">履带轮</text>
+    <text x="108" y="-10" fill="#58a6ff" font-size="13" text-anchor="middle">正视图 (Front · 大屏+下巴镜头)</text>
     <!-- 顶部四麦灯环座 -->
-    <rect x="38" y="22" width="141" height="10" rx="3" fill="#1f6feb" stroke="#58a6ff" stroke-width="1.5"/>
-    <text x="108" y="16" fill="#79c0ff" font-size="10" text-anchor="middle">ES7210 Ø55 灯环</text>
-    <!-- 上盖 -->
-    <rect x="0" y="32" width="217" height="110" rx="6" fill="#2d333b" stroke="#adbac7" stroke-width="2"/>
+    <rect x="38" y="14" width="141" height="10" rx="3" fill="#1f6feb" stroke="#58a6ff" stroke-width="1.5"/>
+    <text x="108" y="9" fill="#79c0ff" font-size="10" text-anchor="middle">ES7210 Ø55 灯环</text>
+    <!-- 上盖 (54mm高) -->
+    <rect x="0" y="24" width="217" height="135" rx="6" fill="#2d333b" stroke="#adbac7" stroke-width="2"/>
     <!-- 瓦力帽檐 -->
-    <rect x="-2" y="32" width="221" height="8" rx="2" fill="#444c56" stroke="#adbac7" stroke-width="1.2"/>
-    <!-- OLED 视窗 -->
-    <rect x="34" y="65" width="62" height="40" rx="3" fill="#0d1117" stroke="#58a6ff" stroke-width="2"/>
-    <circle cx="53" cy="85" r="7" fill="#58a6ff"/><circle cx="77" cy="85" r="7" fill="#58a6ff"/>
-    <text x="65" y="118" fill="#8b949e" font-size="10" text-anchor="middle">OLED 26×25</text>
-    <!-- OV2640 镜头 -->
-    <circle cx="151" cy="85" r="22" fill="#0d1117" stroke="#f0883e" stroke-width="2.5"/>
-    <circle cx="151" cy="85" r="11" fill="#1f242c" stroke="#f0883e" stroke-width="1.5"/>
-    <text x="151" y="118" fill="#8b949e" font-size="10" text-anchor="middle">OV2640 Ø16</text>
-    <!-- 下底盘 -->
-    <rect x="0" y="142" width="217" height="85" rx="4" fill="#22272e" stroke="#768390" stroke-width="2"/>
-    <text x="108" y="188" fill="#8b949e" font-size="11" text-anchor="middle">下底盘 (34mm高)</text>
-    <text x="108" y="205" fill="#6e7681" font-size="10" text-anchor="middle">内含 双N20 + 18650 + GS28喇叭</text>
-    <text x="108" y="250" fill="#e6edf3" font-size="11" text-anchor="middle">机身宽 86.8mm</text>
+    <rect x="-2" y="24" width="221" height="7" rx="2" fill="#444c56" stroke="#adbac7" stroke-width="1.2"/>
+    <!-- 上方居中 2.42 寸 OLED 大屏视窗 (56x28mm) -->
+    <rect x="38" y="34" width="140" height="70" rx="6" fill="#0d1117" stroke="#58a6ff" stroke-width="2.2"/>
+    <!-- 萌系双眼表情示意 -->
+    <rect x="64" y="53" width="26" height="31" rx="10" fill="#58a6ff"/>
+    <rect x="126" y="53" width="26" height="31" rx="10" fill="#58a6ff"/>
+    <circle cx="72" cy="62" r="4" fill="#e6edf3"/>
+    <circle cx="134" cy="62" r="4" fill="#e6edf3"/>
+    <!-- 下巴居中 OV2640 镜头 -->
+    <circle cx="108" cy="130" r="19" fill="#0d1117" stroke="#f0883e" stroke-width="2.5"/>
+    <circle cx="108" cy="130" r="8.5" fill="#1f242c" stroke="#f0883e" stroke-width="1.5"/>
+    <text x="155" y="133" fill="#f0883e" font-size="9">下巴 OV2640</text>
+    <text x="108" y="157" fill="#79c0ff" font-size="9" text-anchor="middle">2.42" OLED (56×28mm)</text>
+    <!-- 下底盘 (31mm高) -->
+    <rect x="0" y="159" width="217" height="78" rx="4" fill="#22272e" stroke="#768390" stroke-width="2"/>
+    <text x="108" y="196" fill="#8b949e" font-size="11" text-anchor="middle">下底盘 (31mm高)</text>
+    <text x="108" y="213" fill="#6e7681" font-size="10" text-anchor="middle">内含 双N20 + 18650 + GS28喇叭</text>
+    <text x="108" y="260" fill="#e6edf3" font-size="11" text-anchor="middle">机身宽 86.8mm × 总高 85mm</text>
   </g>
 
   <!-- 2. 侧视图 (Right Side View, 显示 15° 仰角 & 右侧接口) -->
   <g transform="translate(410, 100)">
-    <text x="100" y="-12" fill="#58a6ff" font-size="13" text-anchor="middle">右侧视图 (15° 仰角 &amp; 充电/开关口)</text>
+    <text x="100" y="-10" fill="#58a6ff" font-size="13" text-anchor="middle">右侧视图 (15° 仰角 &amp; 充电/开关口)</text>
     <!-- 顶部四麦 -->
-    <rect x="48" y="22" width="138" height="10" rx="3" fill="#1f6feb" stroke="#58a6ff" stroke-width="1.5"/>
-    <!-- 15° 倾斜上盖 -->
-    <polygon points="0,142 30,32 202,32 202,142" fill="#2d333b" stroke="#adbac7" stroke-width="2"/>
+    <rect x="52" y="14" width="136" height="10" rx="3" fill="#1f6feb" stroke="#58a6ff" stroke-width="1.5"/>
+    <!-- 15° 倾斜上盖 (54mm高) -->
+    <polygon points="0,159 36,24 202,24 202,159" fill="#2d333b" stroke="#adbac7" stroke-width="2"/>
     <!-- 帽檐 -->
-    <rect x="20" y="32" width="12" height="7" fill="#444c56" stroke="#adbac7" stroke-width="1.2"/>
-    <text x="6" y="82" fill="#f0883e" font-size="11">15°仰角</text>
-    <!-- 下底盘 -->
-    <rect x="0" y="142" width="202" height="85" rx="4" fill="#22272e" stroke="#768390" stroke-width="2"/>
+    <rect x="26" y="24" width="12" height="7" fill="#444c56" stroke="#adbac7" stroke-width="1.2"/>
+    <text x="2" y="95" fill="#f0883e" font-size="11">15°仰角</text>
+    <!-- 下底盘 (31mm高) -->
+    <rect x="0" y="159" width="202" height="78" rx="4" fill="#22272e" stroke="#768390" stroke-width="2"/>
     <!-- Type-C 充电口 & 电源开关 -->
-    <rect x="55" y="148" width="32" height="18" rx="3" fill="#0d1117" stroke="#3fb950" stroke-width="1.8"/>
-    <text x="71" y="178" fill="#3fb950" font-size="9" text-anchor="middle">Type-C充电</text>
-    <rect x="135" y="150" width="25" height="15" rx="2" fill="#0d1117" stroke="#d29922" stroke-width="1.8"/>
-    <text x="147" y="178" fill="#d29922" font-size="9" text-anchor="middle">电源开关</text>
+    <rect x="55" y="164" width="32" height="18" rx="3" fill="#0d1117" stroke="#3fb950" stroke-width="1.8"/>
+    <text x="71" y="194" fill="#3fb950" font-size="9" text-anchor="middle">Type-C充电</text>
+    <rect x="135" y="166" width="25" height="15" rx="2" fill="#0d1117" stroke="#d29922" stroke-width="1.8"/>
+    <text x="147" y="194" fill="#d29922" font-size="9" text-anchor="middle">电源开关</text>
     <!-- N20 轴孔 -->
-    <circle cx="106" cy="200" r="8" fill="#0d1117" stroke="#58a6ff" stroke-width="2"/>
-    <text x="106" y="220" fill="#79c0ff" font-size="9" text-anchor="middle">N20轴</text>
-    <!-- 履带轮廓虚线 -->
-    <rect x="30" y="165" width="150" height="105" rx="32" fill="none" stroke="#8b949e" stroke-dasharray="5,4" stroke-width="1.5"/>
-    <text x="101" y="290" fill="#e6edf3" font-size="11" text-anchor="middle">机身长 80.8mm (履带约60mm)</text>
+    <circle cx="106" cy="212" r="8" fill="#0d1117" stroke="#58a6ff" stroke-width="2"/>
+    <text x="106" y="232" fill="#79c0ff" font-size="9" text-anchor="middle">N20轴</text>
+    <text x="101" y="260" fill="#e6edf3" font-size="11" text-anchor="middle">机身长 80.8mm</text>
   </g>
 
   <!-- 3. 俯视图 (Top View) -->
