@@ -83,7 +83,7 @@ static const float MIC_POS_MM[4][2] = {
   { -14.67f, -14.67f },  // Slot 2 = MIC2 (270° -> 车体 -135° 右后)
   { +14.67f, -14.67f },  // Slot 3 = MIC4 (180° -> 车体  -45° 右前)
 };
-#define SOUND_TRIGGER_DB 18.0f // 声音比背景噪声高多少 dB 才触发转向
+#define SOUND_TRIGGER_DB 10.0f // 声音比背景噪声高多少 dB 才触发（适配正常说话）
 #define SOUND_COOLDOWN_MS 2500 // 两次转向之间的最短间隔
 
 // ---------------- MAX98357 功放 (I2S1) ----------------

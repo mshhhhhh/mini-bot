@@ -162,8 +162,20 @@ void MinibotMotors::Update() {
         return;
     }
     int64_t now = NowMs();
+    bool expired = false;
+    portENTER_CRITICAL(&mux_);
     if (timed_ && now >= stop_at_ms_) {
-        Stop();
+        timed_ = false;
+        target_l_ = 0;
+        target_r_ = 0;
+        cur_l_ = 0;
+        cur_r_ = 0;
+        expired = true;
+    }
+    portEXIT_CRITICAL(&mux_);
+    if (expired) {
+        DrivePair(kChL1, kChL2, 0, MOTOR_L_INVERT != 0);
+        DrivePair(kChR1, kChR2, 0, MOTOR_R_INVERT != 0);
         return;
     }
     if (now - last_ramp_ms_ < 10) {

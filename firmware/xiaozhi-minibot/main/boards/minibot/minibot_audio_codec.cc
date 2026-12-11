@@ -334,58 +334,104 @@ void MinibotAudioCodec::InitLedRing() {
     if (MIC_LED_PIN == GPIO_NUM_NC) {
         return;
     }
+    gpio_set_drive_capability(MIC_LED_PIN, GPIO_DRIVE_CAP_3);
+
     led_strip_config_t strip_cfg = {};
     strip_cfg.strip_gpio_num = MIC_LED_PIN;
     strip_cfg.max_leds = MIC_LED_COUNT;
     strip_cfg.color_component_format = LED_STRIP_COLOR_COMPONENT_FMT_GRB;
-    strip_cfg.led_model = LED_MODEL_WS2812;
+    strip_cfg.led_model = LED_MODEL_WS2812;  // espressif/led_strip 默认 T0H=0.3us, T0L=0.9us，适配 WS2812C-2020
 
     led_strip_rmt_config_t rmt_cfg = {};
     rmt_cfg.resolution_hz = 10 * 1000 * 1000;
+    rmt_cfg.flags.with_dma = true;           // 开启 DMA 防止 WiFi/I2S 中断打断波形造成闪烁
 
     if (led_strip_new_rmt_device(&strip_cfg, &rmt_cfg, &led_ring_) == ESP_OK) {
-        led_strip_clear(led_ring_);
+        LedRingSendOff();
         vTaskDelay(pdMS_TO_TICKS(10));
-        led_strip_clear(led_ring_);  // 连发两次全灭帧，防止上电亮乱色发烫
+        LedRingSendOff();  // 连发两次全灭帧，防止上电亮乱色发烫
         led_is_on_ = false;
-        ESP_LOGI(TAG, "24-LED WS2812 sound ring initialized on GPIO %d", static_cast<int>(MIC_LED_PIN));
+        trail_cnt_ = 0;
+        trail_prev_ = -1;
+        ESP_LOGI(TAG, "24-LED WS2812 sound ring initialized on GPIO %d (trail mode, DMA)",
+                 static_cast<int>(MIC_LED_PIN));
     } else {
         ESP_LOGW(TAG, "Failed to init 24-LED sound ring on GPIO %d", static_cast<int>(MIC_LED_PIN));
     }
 }
 
-void MinibotAudioCodec::LedRingSend(int active_idx) {
+void MinibotAudioCodec::LedRingSendOff() {
     if (led_ring_ == nullptr) {
         return;
     }
-    if (active_idx < 0) {
-        led_strip_clear(led_ring_);
+    led_strip_clear(led_ring_);
+    led_last_refresh_ms_ = NowMs();
+}
+
+void MinibotAudioCodec::LedRingRenderTrail() {
+    if (led_ring_ == nullptr) {
         return;
     }
     for (int i = 0; i < MIC_LED_COUNT; i++) {
         led_strip_set_pixel(led_ring_, i, 0, 0, 0);
     }
-    int c = (active_idx % MIC_LED_COUNT + MIC_LED_COUNT) % MIC_LED_COUNT;
-    int l1 = (c + MIC_LED_COUNT - 1) % MIC_LED_COUNT;
-    int r1 = (c + 1) % MIC_LED_COUNT;
-    // 青蓝色低功耗指示（避免 3.3V LDO 过热）
-    led_strip_set_pixel(led_ring_, c, 0, 36, 48);
-    led_strip_set_pixel(led_ring_, l1, 0, 10, 14);
-    led_strip_set_pixel(led_ring_, r1, 0, 10, 14);
+    // 冰蓝拖尾亮度递减：100%, 60%, 30%, 12%
+    static constexpr float kFade[kTrailLen] = {1.0f, 0.60f, 0.30f, 0.12f};
+    // 从尾到头绘制，确保头部亮度覆盖重叠位置
+    for (int k = trail_cnt_ - 1; k >= 0; k--) {
+        int idx = trail_hist_[k];
+        if (idx < 0 || idx >= MIC_LED_COUNT) {
+            continue;
+        }
+        float f = kFade[k];
+        // led_strip_set_pixel 参数顺序为 (R, G, B)，冰蓝色低功耗显示
+        led_strip_set_pixel(led_ring_, idx, 0, static_cast<uint32_t>(42.0f * f), static_cast<uint32_t>(72.0f * f));
+    }
     led_strip_refresh(led_ring_);
+    led_last_refresh_ms_ = NowMs();
 }
 
 void MinibotAudioCodec::LedRingPoint(float board_deg) {
     int idx = static_cast<int>(lroundf(board_deg / (360.0f / static_cast<float>(MIC_LED_COUNT)))) % MIC_LED_COUNT;
-    LedRingSend(idx);
+    int64_t now = NowMs();
+    if (!led_is_on_) {
+        trail_hist_[0] = idx;
+        trail_cnt_ = 1;
+        trail_prev_ = idx;
+        trail_last_move_ms_ = now;
+    } else if (idx != trail_prev_) {
+        for (int k = kTrailLen - 1; k > 0; k--) {
+            trail_hist_[k] = trail_hist_[k - 1];
+        }
+        trail_hist_[0] = idx;
+        if (trail_cnt_ < kTrailLen) {
+            trail_cnt_++;
+        }
+        trail_prev_ = idx;
+        trail_last_move_ms_ = now;
+    }
+    LedRingRenderTrail();
     led_is_on_ = true;
-    led_off_at_ms_ = NowMs() + 600;
+    led_off_at_ms_ = now + 600;
 }
 
 void MinibotAudioCodec::LedRingTick() {
-    if (led_is_on_ && NowMs() >= led_off_at_ms_) {
-        LedRingSend(-1);
-        led_is_on_ = false;
+    int64_t now = NowMs();
+    if (led_is_on_) {
+        if (now >= led_off_at_ms_) {
+            LedRingSendOff();
+            led_is_on_ = false;
+            trail_cnt_ = 0;
+            trail_prev_ = -1;
+        } else if (trail_cnt_ > 1 && (now - trail_last_move_ms_) >= 350) {
+            // 声音停留在同一方向超过 350ms 时，逐步收回尾巴
+            trail_cnt_--;
+            trail_last_move_ms_ = now;
+            LedRingRenderTrail();
+        }
+    } else if ((now - led_last_refresh_ms_) >= 400) {
+        // 静音时定期补发全灭帧，防止高频 MCLK/电源毛刺导致灯珠锁存乱亮
+        LedRingSendOff();
     }
 }
 
@@ -639,8 +685,10 @@ void MinibotAudioCodec::MicTaskLoop() {
                                        frame_buf_[n * 4 + 2] +
                                        frame_buf_[n * 4 + 3]) / 4;
                     if (++rec_decim_cnt_ >= kDecim) {
-                        rec_buf_[rec_pos_++] = static_cast<int16_t>(
+                        int pos = rec_pos_;
+                        rec_buf_[pos] = static_cast<int16_t>(
                             std::clamp<int32_t>(rec_decim_acc_ / kDecim, -32768, 32767));
+                        rec_pos_ = pos + 1;
                         rec_decim_acc_ = 0;
                         rec_decim_cnt_ = 0;
                     }
@@ -698,7 +746,7 @@ void MinibotAudioCodec::MicTaskLoop() {
         float lag23 = PairDelayPhat(2, 1, &conf23);
         vTaskDelay(1);
         float conf = (fabsf(conf14) + fabsf(conf23)) * 0.5f;
-        if (conf < 0.18f) {
+        if (conf < 0.15f) {
             continue;
         }
 

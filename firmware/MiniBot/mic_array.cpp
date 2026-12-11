@@ -5,6 +5,7 @@
 #include <Wire.h>
 #include <math.h>
 #include "driver/i2s_tdm.h"
+#include "driver/gpio.h"
 #include "esp32-hal-rmt.h"
 
 // ====================== ES7210 寄存器（参照商家 idf_SoundCompass） ======================
@@ -277,34 +278,32 @@ static bool readFrames(int16_t* dst, int totalFrames) {
   return true;
 }
 
-// ====================== 24 颗 WS2812 声源灯环（默认熄灭，有声音才亮对应方向） ======================
+// ====================== 24 颗 WS2812 声源灯环（冰蓝拖尾，无声自动熄灭） ======================
 #if defined(MIC_LED_PIN) && (MIC_LED_PIN >= 0)
-static bool      ledReady = false;
+static bool       ledReady = false;
 static rmt_data_t ledSyms[MIC_LED_COUNT * 24 + 1];
-static bool      ledIsOn = false;
-static uint32_t  ledOffAt = 0;
+static bool       ledIsOn = false;
+static uint32_t   ledOffAt = 0;
+static uint32_t   ledLastRefreshAt = 0;
 
-static void ledRingSend(int activeIdx) {
+static const int  TRAIL_LEN = 4;        // 目标灯 + 3 颗渐暗尾巴
+static int        trailHist[4] = {-1, -1, -1, -1};
+static int        trailCnt = 0;
+static int        trailPrev = -1;
+static uint32_t   trailLastMoveAt = 0;
+
+static void ledRingWritePx(const uint8_t px[MIC_LED_COUNT * 3]) {
   if (!ledReady) return;
-  uint8_t px[MIC_LED_COUNT * 3];
-  memset(px, 0, sizeof(px));
-  if (activeIdx >= 0) {
-    int c  = (activeIdx % MIC_LED_COUNT + MIC_LED_COUNT) % MIC_LED_COUNT;
-    int l1 = (c + MIC_LED_COUNT - 1) % MIC_LED_COUNT;
-    int r1 = (c + 1) % MIC_LED_COUNT;
-    // GRB 顺序，青蓝色低功耗显示（避免 3.3V 过热）
-    px[c  * 3 + 0] = 36; px[c  * 3 + 1] = 0; px[c  * 3 + 2] = 48;
-    px[l1 * 3 + 0] = 10; px[l1 * 3 + 1] = 0; px[l1 * 3 + 2] = 14;
-    px[r1 * 3 + 0] = 10; px[r1 * 3 + 1] = 0; px[r1 * 3 + 2] = 14;
-  }
   size_t pos = 0;
   for (int i = 0; i < MIC_LED_COUNT * 3; i++) {
     for (int bit = 7; bit >= 0; bit--) {
       if (px[i] & (1 << bit)) {
+        // '1' 码：T1H=800ns, T1L=500ns
         ledSyms[pos].duration0 = 8; ledSyms[pos].level0 = 1;
-        ledSyms[pos].duration1 = 4; ledSyms[pos].level1 = 0;
+        ledSyms[pos].duration1 = 5; ledSyms[pos].level1 = 0;
       } else {
-        ledSyms[pos].duration0 = 4; ledSyms[pos].level0 = 1;
+        // '0' 码：T0H=300ns, T0L=900ns（适配 WS2812C-2020，防止误判为 1 导致五颜六色乱亮/闪烁）
+        ledSyms[pos].duration0 = 3; ledSyms[pos].level0 = 1;
         ledSyms[pos].duration1 = 9; ledSyms[pos].level1 = 0;
       }
       pos++;
@@ -314,20 +313,48 @@ static void ledRingSend(int activeIdx) {
   ledSyms[pos].duration1 = 1500; ledSyms[pos].level1 = 0;
   pos++;
   rmtWrite(MIC_LED_PIN, ledSyms, pos, RMT_WAIT_FOR_EVER);
+  ledLastRefreshAt = millis();
+}
+
+static void ledRingSendOff() {
+  uint8_t px[MIC_LED_COUNT * 3];
+  memset(px, 0, sizeof(px));
+  ledRingWritePx(px);
+}
+
+static void ledRingRenderTrail() {
+  uint8_t px[MIC_LED_COUNT * 3];
+  memset(px, 0, sizeof(px));
+  // 尾巴亮度递减：100%, 60%, 30%, 12%
+  static const float kFade[4] = { 1.0f, 0.60f, 0.30f, 0.12f };
+  // 从尾到头绘制，确保头部亮度覆盖重叠位置
+  for (int k = trailCnt - 1; k >= 0; k--) {
+    int idx = trailHist[k];
+    if (idx < 0 || idx >= MIC_LED_COUNT) continue;
+    float f = kFade[k];
+    // GRB 顺序，冰蓝色低功耗显示
+    px[idx * 3 + 0] = (uint8_t)(42.0f * f);  // G
+    px[idx * 3 + 1] = 0;                     // R
+    px[idx * 3 + 2] = (uint8_t)(72.0f * f);  // B
+  }
+  ledRingWritePx(px);
 }
 
 static void ledRingBegin() {
   pinMode(MIC_LED_PIN, OUTPUT);
   digitalWrite(MIC_LED_PIN, LOW);
+  gpio_set_drive_capability((gpio_num_t)MIC_LED_PIN, GPIO_DRIVE_CAP_3);
   delay(2);
   ledReady = rmtInit(MIC_LED_PIN, RMT_TX_MODE, RMT_MEM_NUM_BLOCKS_1, 10000000);
   if (ledReady) {
     rmtSetEOT(MIC_LED_PIN, LOW);
-    ledRingSend(-1);
+    ledRingSendOff();
     delay(20);
-    ledRingSend(-1);  // 连续发两次全灭帧，确保 24 颗 WS2812 彻底熄灭
+    ledRingSendOff();  // 连续发两次全灭帧，确保 24 颗 WS2812 彻底熄灭
     ledIsOn = false;
-    Serial.printf("[LED] 24灯环 GPIO %d OK\n", MIC_LED_PIN);
+    trailCnt = 0;
+    trailPrev = -1;
+    Serial.printf("[LED] 24灯环 GPIO %d OK (拖尾模式)\n", MIC_LED_PIN);
   } else {
     Serial.printf("[LED] 24灯环 GPIO %d 初始化失败\n", MIC_LED_PIN);
   }
@@ -335,15 +362,44 @@ static void ledRingBegin() {
 
 static void ledRingPoint(float boardDeg) {
   int idx = (int)lroundf(boardDeg / (360.0f / (float)MIC_LED_COUNT)) % MIC_LED_COUNT;
-  ledRingSend(idx);
+  uint32_t now = millis();
+  if (!ledIsOn) {
+    // 从熄灭状态重新触发，清空旧历史避免跨越式残留
+    trailHist[0] = idx;
+    trailCnt = 1;
+    trailPrev = idx;
+    trailLastMoveAt = now;
+  } else if (idx != trailPrev) {
+    for (int k = TRAIL_LEN - 1; k > 0; k--) {
+      trailHist[k] = trailHist[k - 1];
+    }
+    trailHist[0] = idx;
+    if (trailCnt < TRAIL_LEN) trailCnt++;
+    trailPrev = idx;
+    trailLastMoveAt = now;
+  }
+  ledRingRenderTrail();
   ledIsOn = true;
-  ledOffAt = millis() + 600;  // 0.6 秒无新声音自动熄灭
+  ledOffAt = now + 600;  // 0.6 秒无新声音自动熄灭
 }
 
 static void ledRingTick() {
-  if (ledIsOn && (int32_t)(millis() - ledOffAt) >= 0) {
-    ledRingSend(-1);
-    ledIsOn = false;
+  uint32_t now = millis();
+  if (ledIsOn) {
+    if ((int32_t)(now - ledOffAt) >= 0) {
+      ledRingSendOff();
+      ledIsOn = false;
+      trailCnt = 0;
+      trailPrev = -1;
+    } else if (trailCnt > 1 && (uint32_t)(now - trailLastMoveAt) >= 350) {
+      // 声音停留在同一方向超过 350ms 时，逐步收回尾巴
+      trailCnt--;
+      trailLastMoveAt = now;
+      ledRingRenderTrail();
+    }
+  } else if ((uint32_t)(now - ledLastRefreshAt) >= 400) {
+    // 静音时定期补发全灭帧，防止高频 MCLK/电源毛刺导致灯珠锁存乱亮
+    ledRingSendOff();
   }
 }
 #else
@@ -410,7 +466,7 @@ static void micTask(void*) {
     float lag23 = pairDelayPhat(2, 1, &conf23);   // sin 轴：MIC3 与 MIC2
     vTaskDelay(1);
     float conf = (fabsf(conf14) + fabsf(conf23)) * 0.5f;
-    if (conf < 0.18f) continue;
+    if (conf < 0.15f) continue;
 
     float scale = SOUND_SPD / (MIC_DIAG_M * (float)MIC_SAMPLE_RATE);
     float cosT = constrain(lag14 * scale, -1.0f, 1.0f);

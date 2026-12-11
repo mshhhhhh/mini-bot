@@ -57,7 +57,7 @@
 #define MIC_GAIN_DB              30            // 0~37.5 dB，3dB 一档
 #define MIC_RADIUS_MM            20.75f        // 四麦对角间距 41.5mm，半径 20.75mm
 #define MIC_FRONT_DEG            135.0f        // 板上 135° 朝向小车正前方（0°=正前，左正右负）
-#define SOUND_TRIGGER_DB         18.0f         // 比背景底噪高多少 dB 才触发声源定位转向
+#define SOUND_TRIGGER_DB         10.0f         // 比背景底噪高多少 dB 才触发声源定位（适配正常说话）
 #define SOUND_COOLDOWN_MS        2500          // 两次自动转向的最短间隔 (ms)
 
 // ---------------- MAX98357 功放 (I2S1, STD) ----------------

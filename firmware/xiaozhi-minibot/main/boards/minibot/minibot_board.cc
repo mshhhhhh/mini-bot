@@ -140,20 +140,22 @@ private:
     }
 
     void InitializeOledDisplay() {
-        esp_lcd_panel_io_i2c_config_t io_cfg = {
-            .dev_addr = 0x3C,
-            .on_color_trans_done = nullptr,
-            .user_ctx = nullptr,
-            .control_phase_bytes = 1,
-            .dc_bit_offset = 6,
-            .lcd_cmd_bits = 8,
-            .lcd_param_bits = 8,
-            .flags = {
-                .dc_low_on_data = 0,
-                .disable_control_phase = 0,
-            },
-            .scl_speed_hz = MINIBOT_I2C_FREQ_HZ,
-        };
+        if (i2c_bus_ == nullptr || i2c_master_probe(i2c_bus_, 0x3C, 30) != ESP_OK) {
+            ESP_LOGW(TAG, "OLED 0x3C not detected on I2C0, falling back to NoDisplay");
+            display_ = new NoDisplay();
+            return;
+        }
+        esp_lcd_panel_io_i2c_config_t io_cfg = {};
+        io_cfg.dev_addr = 0x3C;
+        io_cfg.scl_speed_hz = MINIBOT_I2C_FREQ_HZ;
+        io_cfg.control_phase_bytes = 1;
+        io_cfg.dc_bit_offset = 6;
+        io_cfg.lcd_cmd_bits = 8;
+        io_cfg.lcd_param_bits = 8;
+        io_cfg.on_color_trans_done = nullptr;
+        io_cfg.user_ctx = nullptr;
+        io_cfg.flags.dc_low_on_data = 0;
+        io_cfg.flags.disable_control_phase = 0;
         ESP_ERROR_CHECK(esp_lcd_new_panel_io_i2c(i2c_bus_, &io_cfg, &panel_io_));
 
         esp_lcd_panel_dev_config_t panel_cfg = {};
@@ -523,7 +525,7 @@ private:
 
         switch (pet_state_) {
             case PetState::kIdle:
-                if (got_sound && ev.confidence > 0.18f && runtime_ctx_.follow_sound.load() &&
+                if (got_sound && ev.confidence > 0.15f && runtime_ctx_.follow_sound.load() &&
                     !manual && (xz_idle || xz_state == kDeviceStateConnecting || xz_state == kDeviceStateListening) &&
                     (now - last_sound_turn_ms_) > SOUND_COOLDOWN_MS) {
                     pending_angle_deg_ = ev.angle_deg;

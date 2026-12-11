@@ -91,7 +91,8 @@ private:
     void InitSpeakerI2s();
     void InitMicTdmI2s();
     void InitLedRing();
-    void LedRingSend(int active_idx);
+    void LedRingSendOff();
+    void LedRingRenderTrail();
     void LedRingPoint(float board_deg);
     void LedRingTick();
 
@@ -152,10 +153,16 @@ private:
     QueueHandle_t sound_ev_q_ = nullptr;
     std::function<bool()> motor_busy_checker_;
 
-    // 24 颗 WS2812 灯环
+    // 24 颗 WS2812 灯环（冰蓝拖尾模式）
+    static constexpr int kTrailLen = 4;
     led_strip_handle_t led_ring_ = nullptr;
     bool led_is_on_ = false;
     int64_t led_off_at_ms_ = 0;
+    int64_t led_last_refresh_ms_ = 0;
+    int trail_hist_[kTrailLen] = {-1, -1, -1, -1};
+    int trail_cnt_ = 0;
+    int trail_prev_ = -1;
+    int64_t trail_last_move_ms_ = 0;
 
     // 本地音效与网页推流任务
     QueueHandle_t fx_q_ = nullptr;

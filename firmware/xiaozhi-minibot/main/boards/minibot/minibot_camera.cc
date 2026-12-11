@@ -252,13 +252,21 @@ std::expected<std::string, std::string> MinibotCamera::Explain(const std::string
         return std::unexpected("Image explain URL is not configured");
     }
 
-    std::vector<uint8_t> jpeg_copy;
+    std::unique_ptr<uint8_t, decltype(&heap_caps_free)> jpeg_copy(nullptr, &heap_caps_free);
+    size_t jpeg_size = 0;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         if (captured_jpeg_ == nullptr || captured_len_ == 0) {
             return std::unexpected("No camera frame captured");
         }
-        jpeg_copy.assign(captured_jpeg_, captured_jpeg_ + captured_len_);
+        uint8_t* buf = static_cast<uint8_t*>(
+            heap_caps_malloc(captured_len_, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+        if (buf == nullptr) {
+            return std::unexpected("Out of PSRAM for photo upload");
+        }
+        memcpy(buf, captured_jpeg_, captured_len_);
+        jpeg_copy.reset(buf);
+        jpeg_size = captured_len_;
     }
 
     const std::string boundary = "----ESP32_CAMERA_BOUNDARY";
@@ -280,7 +288,7 @@ std::expected<std::string, std::string> MinibotCamera::Explain(const std::string
     }
     http->SetHeader("Content-Type", "multipart/form-data; boundary=" + boundary);
     http->SetHeader("Content-Length",
-                    std::to_string(head.size() + jpeg_copy.size() + tail.size()));
+                    std::to_string(head.size() + jpeg_size + tail.size()));
     if (auto opened = http->Open("POST", url); !opened) {
         http->Close();
         return std::unexpected("Failed to upload photo");
@@ -300,7 +308,7 @@ std::expected<std::string, std::string> MinibotCamera::Explain(const std::string
     };
 
     bool uploaded = write_all(head.data(), head.size()) &&
-                    write_all(jpeg_copy.data(), jpeg_copy.size()) &&
+                    write_all(jpeg_copy.get(), jpeg_size) &&
                     write_all(tail.data(), tail.size());
     if (!uploaded) {
         http->Close();
