@@ -39,12 +39,21 @@ MinibotCamera::MinibotCamera() {
     c.xclk_freq_hz = CAMERA_XCLK_FREQ_HZ;
     c.pixel_format = PIXFORMAT_JPEG;
     c.frame_size = FRAMESIZE_VGA;     // 640x480
-    c.jpeg_quality = 12;
+    c.jpeg_quality = 16;              // 控制单帧 JPEG 体积，降低 DMA 溢出并加快上传
     c.fb_count = 2;
     c.fb_location = CAMERA_FB_IN_PSRAM;
     c.grab_mode = CAMERA_GRAB_LATEST;
 
-    esp_err_t err = esp_camera_init(&c);
+    esp_err_t err = ESP_FAIL;
+    for (int attempt = 1; attempt <= 3; attempt++) {
+        err = esp_camera_init(&c);
+        if (err == ESP_OK) {
+            break;
+        }
+        ESP_LOGW(TAG, "esp_camera_init attempt %d/3 failed (0x%x)", attempt, err);
+        esp_camera_deinit();
+        vTaskDelay(pdMS_TO_TICKS(150));
+    }
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "esp_camera_init failed (0x%x), running SCCB diagnostics...", err);
         RunSccbDiagnostics();
@@ -145,20 +154,36 @@ void MinibotCamera::SetExplainUrl(const std::string& url, const std::string& tok
 
 bool MinibotCamera::Capture() {
     if (!ready_) {
+        ESP_LOGE(TAG, "Capture failed: camera not ready");
         return false;
     }
     std::lock_guard<std::mutex> lock(mutex_);
+
+    // 先丢弃 1 帧旧缓存（若为空不直接失败），避免拍到过期画面
+    if (camera_fb_t* stale = esp_camera_fb_get(); stale != nullptr) {
+        esp_camera_fb_return(stale);
+    }
+
     camera_fb_t* fb = nullptr;
-    // 连抓两帧丢弃旧缓存帧，保证小智视觉看到的是最新实时画面
-    for (int i = 0; i < 2; i++) {
-        if (fb != nullptr) {
-            esp_camera_fb_return(fb);
-        }
+    for (int attempt = 1; attempt <= 3; attempt++) {
         fb = esp_camera_fb_get();
-        if (fb == nullptr) {
-            ESP_LOGE(TAG, "esp_camera_fb_get failed");
-            return false;
+        if (fb != nullptr && fb->buf != nullptr && fb->len >= 128 &&
+            fb->buf[0] == 0xFF && fb->buf[1] == 0xD8) {
+            break;
         }
+        if (fb != nullptr) {
+            ESP_LOGW(TAG, "Capture attempt %d/3 got invalid JPEG (len=%u)",
+                     attempt, static_cast<unsigned>(fb->len));
+            esp_camera_fb_return(fb);
+            fb = nullptr;
+        } else {
+            ESP_LOGW(TAG, "Capture attempt %d/3: esp_camera_fb_get returned null", attempt);
+        }
+        vTaskDelay(pdMS_TO_TICKS(50));
+    }
+    if (fb == nullptr) {
+        ESP_LOGE(TAG, "esp_camera_fb_get failed after 3 attempts");
+        return false;
     }
 
     if (captured_cap_ < fb->len) {
@@ -290,6 +315,8 @@ std::expected<std::string, std::string> MinibotCamera::Explain(const std::string
     http->SetHeader("Content-Length",
                     std::to_string(head.size() + jpeg_size + tail.size()));
     if (auto opened = http->Open("POST", url); !opened) {
+        ESP_LOGE(TAG, "Failed to open photo upload URL (%s): %s",
+                 url.c_str(), opened.error().ToString().c_str());
         http->Close();
         return std::unexpected("Failed to upload photo");
     }
@@ -311,17 +338,28 @@ std::expected<std::string, std::string> MinibotCamera::Explain(const std::string
                     write_all(jpeg_copy.get(), jpeg_size) &&
                     write_all(tail.data(), tail.size());
     if (!uploaded) {
+        ESP_LOGE(TAG, "Failed to upload photo body (jpeg=%u bytes)",
+                 static_cast<unsigned>(jpeg_size));
         http->Close();
         return std::unexpected("Failed to upload photo body");
     }
 
     auto status_code = http->GetStatusCode();
-    if (!status_code || *status_code != 200) {
+    if (!status_code) {
+        ESP_LOGE(TAG, "Failed to read photo explain HTTP status: %s",
+                 status_code.error().ToString().c_str());
+        http->Close();
+        return std::unexpected("Photo explain server returned error");
+    }
+    if (*status_code != 200) {
+        std::string err_body = http->ReadAll();
+        ESP_LOGE(TAG, "Photo explain HTTP %d: %s", *status_code, err_body.c_str());
         http->Close();
         return std::unexpected("Photo explain server returned error");
     }
 
     std::string result = http->ReadAll();
     http->Close();
+    ESP_LOGI(TAG, "Photo explain OK (jpeg=%u bytes)", static_cast<unsigned>(jpeg_size));
     return result;
 }

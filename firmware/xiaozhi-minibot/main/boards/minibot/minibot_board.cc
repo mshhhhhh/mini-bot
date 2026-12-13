@@ -471,6 +471,16 @@ private:
                 printf("[MiniBot] 自动转向声源: %s\n", next ? "开" : "关");
                 break;
             }
+            case 'c': {
+                if (!camera_ || !camera_->IsReady()) {
+                    printf("[CAM] 摄像头未就绪\n");
+                } else if (camera_->Capture()) {
+                    printf("[CAM] 拍照测试成功\n");
+                } else {
+                    printf("[CAM] 拍照测试失败\n");
+                }
+                break;
+            }
             default:
                 printf("命令: f前进 b后退 l左转 r右转 t <角度> x停止 | e <表情> | s <语音名/语气音> | v <音量>\n");
                 printf("      m麦克风状态 i扫描I2C a切换自动转向\n");
@@ -577,10 +587,7 @@ private:
                                 eye_display_->SetMinibotEmotion(kEmoHappy, 2000);
                             }
                         }
-                        // 仅在未触发小智语音会话（例如拍手/召唤但未说唤醒词）时播放本地回应，避免抢占小智语音
-                        if (xz_idle && audio_codec_) {
-                            audio_codec_->PlayClip(RandRange(0, 2) ? "what" : "here");
-                        }
+                        // 待机时仅做眼神/表情互动，不再主动播报“叫我吗/我在这”等语音
                         SetPetState(PetState::kIdle);
                     }
                 }
@@ -594,13 +601,6 @@ private:
                             eye_display_->SetMinibotEmotion(kEmoHappy, 2000);
                         }
                     }
-                    if (xz_idle && audio_codec_) {
-                        if (RandRange(0, 3) == 0) {
-                            audio_codec_->PlayClip("what");
-                        } else {
-                            audio_codec_->PlayChirp("question");
-                        }
-                    }
                     SetPetState(PetState::kIdle);
                 }
                 break;
@@ -609,9 +609,6 @@ private:
                 if (got_sound || manual || !xz_idle) {
                     if (eye_display_) {
                         eye_display_->SetMinibotEmotion(kEmoSurprised, 1000);
-                    }
-                    if (xz_idle && audio_codec_) {
-                        audio_codec_->PlayClip("hi");
                     }
                     last_event_ms_ = now;
                     SetPetState(PetState::kIdle);
