@@ -388,9 +388,11 @@ esp_err_t MinibotWebServer::StreamHandler(httpd_req_t* req) {
     self->stream_enabled_.store(true);
     httpd_resp_set_type(req, "multipart/x-mixed-replace;boundary=" PART_BOUNDARY);
     httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
 
-    char part[96];
+    char part[128];
     std::vector<uint8_t> jpg;
+    esp_err_t r = ESP_OK;
     while (self->stream_enabled_.load()) {
         if (!self->ctx_->camera->CaptureJpeg(jpg)) {
             vTaskDelay(pdMS_TO_TICKS(15));
@@ -403,7 +405,10 @@ esp_err_t MinibotWebServer::StreamHandler(httpd_req_t* req) {
                           "\r\n--" PART_BOUNDARY
                           "\r\nContent-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n",
                           static_cast<unsigned>(jpg.size()));
-        esp_err_t r = httpd_resp_send_chunk(req, part, hl);
+        if (hl <= 0 || hl >= static_cast<int>(sizeof(part))) {
+            break;
+        }
+        r = httpd_resp_send_chunk(req, part, hl);
         if (r == ESP_OK) {
             r = httpd_resp_send_chunk(req, reinterpret_cast<const char*>(jpg.data()), jpg.size());
         }
@@ -411,6 +416,9 @@ esp_err_t MinibotWebServer::StreamHandler(httpd_req_t* req) {
             break;
         }
         vTaskDelay(pdMS_TO_TICKS(20));
+    }
+    if (r == ESP_OK) {
+        httpd_resp_send_chunk(req, nullptr, 0);
     }
     self->stream_enabled_.store(false);
     return ESP_OK;

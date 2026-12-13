@@ -152,17 +152,21 @@ static esp_err_t streamHandler(httpd_req_t* req) {
   gStreamEnabled = true;
   httpd_resp_set_type(req, "multipart/x-mixed-replace;boundary=" PART_BOUNDARY);
   httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
-  char part[80];
+  httpd_resp_set_hdr(req, "Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+  char part[128];
+  esp_err_t r = ESP_OK;
   while (gStreamEnabled) {
     camera_fb_t* fb = esp_camera_fb_get();
     if (!fb) { delay(10); continue; }
     if (!gStreamEnabled) { esp_camera_fb_return(fb); break; }
-    int hl = snprintf(part, sizeof(part), "\r\n--" PART_BOUNDARY "\r\nContent-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n", fb->len);
-    esp_err_t r = httpd_resp_send_chunk(req, part, hl);
+    int hl = snprintf(part, sizeof(part), "\r\n--" PART_BOUNDARY "\r\nContent-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n", (unsigned)fb->len);
+    if (hl <= 0 || hl >= (int)sizeof(part)) { esp_camera_fb_return(fb); break; }
+    r = httpd_resp_send_chunk(req, part, hl);
     if (r == ESP_OK) r = httpd_resp_send_chunk(req, (const char*)fb->buf, fb->len);
     esp_camera_fb_return(fb);
     if (r != ESP_OK) break;
   }
+  if (r == ESP_OK) httpd_resp_send_chunk(req, nullptr, 0);
   gStreamEnabled = false;
   return ESP_OK;
 }
