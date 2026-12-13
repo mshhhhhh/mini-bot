@@ -14,6 +14,7 @@
 | `kicad/MiniBot.kicad_pro` | KiCad 8 工程文件 |
 | `kicad/MiniBot.kicad_pcb` | KiCad 8 PCB 文件（**立创 EDA 专业版**也可通过「文件 → 导入 → KiCad」直接导入二次修改） |
 | `kicad/MiniBot.kicad_sch` | 完整网表与模块连接关系原理图 |
+| `preview/minibot_pcb_guide.html` | **交互式 PCB 焊接示意图**（离线单文件，浏览器打开即可点击查看各孔位焊接规格、方向与正负极，支持 0°/180° 翻转） |
 | `preview/top_assembly.svg` | 顶层装配 + 双层走线高清预览图（浏览器直接打开即可放大查看） |
 | `preview/bottom_copper.svg` | 底层铜皮与过孔预览图 |
 | `build_pcb.py` | 参数化生成脚本（修改引脚或尺寸后重跑即可一键更新所有工程与 Gerber） |

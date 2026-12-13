@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MiniBot PCB 交互式焊接示意图</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --fg: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #10b981;
+      --primary-fg: #052e16;
+      --btn-hover: #293548;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --border: #cbd5e1;
+        --fg: #0f172a;
+        --muted: #475569;
+        --primary: #059669;
+        --primary-fg: #ffffff;
+        --btn-hover: #f1f5f9;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+    .title { font-weight: 700; font-size: 15px; }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+    }
+    .swatch {
+      width: 11px;
+      height: 11px;
+      display: inline-block;
+      border-radius: 2px;
+    }
+    .swatch-req { background: rgba(16, 185, 129, 0.85); border: 1px solid #6ee7b7; }
+    .swatch-opt { background: rgba(251, 191, 36, 0.85); border: 1px solid #fde68a; }
+    .swatch-pin1 { background: #facc15; border: 1px solid #fef08a; border-radius: 0; }
+    button {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--fg);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    button:hover { background: var(--btn-hover); }
+    .svg-box {
+      width: 100%;
+      overflow-x: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 8px;
+    }
+    svg {
+      width: 100%;
+      min-width: 560px;
+      max-width: 860px;
+      margin: 0 auto;
+      display: block;
+      user-select: none;
+    }
+    .fp-group { cursor: pointer; transition: opacity 0.15s ease; }
+    .fp-group:hover .fp-hl { opacity: 0.35; }
+    .fp-group.selected .fp-hl { opacity: 0.45; stroke-width: 3; }
+    .callout-line { pointer-events: none; }
+    .info-bar {
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .info-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .ref-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: var(--primary);
+      color: var(--primary-fg);
+      font-size: 12px;
+    }
+    .info-title { font-weight: 700; }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-req { background: rgba(16, 185, 129, 0.18); color: #10b981; }
+    .badge-opt { background: rgba(245, 158, 11, 0.18); color: #f59e0b; }
+    .badge-hole { background: rgba(148, 163, 184, 0.2); color: var(--muted); }
+    .info-spec { color: var(--muted); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="legend">
+        <span class="title">MiniBot 底板交互式焊接示意图</span>
+        <span class="legend-item"><span class="swatch swatch-req"></span>必焊器件</span>
+        <span class="legend-item"><span class="swatch swatch-opt"></span>可选阻容(可先不焊)</span>
+        <span class="legend-item"><span class="swatch swatch-pin1"></span>方焊盘=Pin1 / 正极</span>
+      </div>
+      <button id="btn-rot" type="button">当前：照片视角 (180°) · 点击翻转</button>
+    </div>
+
+    <div class="svg-box">
+      <svg id="pcb-svg" viewBox="-145 -18 1070 792"></svg>
+    </div>
+
+    <div id="info-bar" class="info-bar">
+      <div class="info-head">
+        <span id="info-ref" class="ref-pill">提示</span>
+        <span id="info-title" class="info-title">点击图中任意孔位/区域查看详细焊接规格与方向</span>
+        <span id="info-badge" class="badge hidden"></span>
+      </div>
+      <div id="info-spec" class="info-spec">默认已旋转 180° 与实拍照片方向一致；绿色=必焊，橙色=可选预留阻容，方形金色焊盘代表 Pin 1 或正极 (+)。</div>
+      <div id="info-note" class="hidden"></div>
+    </div>
+  </div>
+
+  <script>
+    const BOARD_W = 78.0;
+    const BOARD_H = 70.0;
+    const S = 10;
+    let rotated = true;
+    let selectedRef = null;
+
+    const COMPONENTS = [
+      ...[[3.5,3.5,"H1"],[74.5,3.5,"H2"],[3.5,66.5,"H3"],[74.5,66.5,"H4"]].map(([x,y,ref]) => ({
+        ref, kind: "hole", name: "M3 固定安装孔", spec: "Ø3.2mm 螺丝孔（无需焊接）",
+        note: "用于 M3 螺丝将底板固定到 3D 打印外壳上。",
+        pads: [{x, y, drill: 3.2, size: 5.4, shape: "circle", lbl: ""}]
+      })),
+
+      (() => {
+        const pads = [];
+        for (let k = 0; k < 22; k++) {
+          pads.push({x: 9.0 + k * 2.54, y: 41.0, drill: 0.95, size: 1.4, shape: k === 0 ? "rect" : "circle", lbl: k === 0 ? "GND" : ""});
+        }
+        for (let k = 0; k < 22; k++) {
+          pads.push({x: 9.0 + k * 2.54, y: 66.4, drill: 0.95, size: 1.4, shape: "circle", lbl: ""});
+        }
+        return {
+          ref: "U1", kind: "req", name: "YD-ESP32-S3 N16R8 主控",
+          spec: "焊 2 条 1×22P 2.54mm 直排母（可用 40P 排母剪断）",
+          note: "方向：WiFi 天线端朝向矩形净空框（照片视角朝左），Type-C 口朝右；方焊盘为 GND。",
+          rect: [7.1, 39.7, 70.5, 67.7],
+          labelPos: [38.5, 53.5],
+          labelLines: ["U1: ESP32-S3 主控", "2×22P 排母 · 天线朝左"],
+          pads
+        };
+      })(),
+
+      (() => {
+        const pads = [];
+        for (let k = 0; k < 8; k++) {
+          pads.push({x: 11.0 + k * 2.54, y: 19.0, drill: 0.95, size: 1.4, shape: "circle", lbl: ""});
+          pads.push({x: 11.0 + k * 2.54, y: 34.24, drill: 0.95, size: 1.4, shape: k === 0 ? "rect" : "circle", lbl: k === 0 ? "VM" : ""});
+        }
+        return {
+          ref: "U2", kind: "req", name: "DRV8833 红色电机驱动板",
+          spec: "焊 2 条 1×8P 2.54mm 直排母（两排间距 15.24mm）",
+          note: "芯片正面朝上插入；方焊盘为 VM (5V)。板内已自动将 STBY 连至 3.3V，无需飞线。",
+          rect: [9.4, 17.6, 30.4, 35.6],
+          labelPos: [19.9, 26.6],
+          labelLines: ["U2: DRV8833", "2×8P 排母 (方=VM)"],
+          pads
+        };
+      })(),
+
+      (() => {
+        const pads = [];
+        for (let k = 0; k < 8; k++) {
+          pads.push({x: 35.11 + k * 2.54, y: 33.5, drill: 0.95, size: 1.4, shape: k === 7 ? "rect" : "circle", lbl: k === 7 ? "VCC" : ""});
+        }
+        return {
+          ref: "U3", kind: "req", name: "鹿小班 MAX98357 功放一体板",
+          spec: "焊 1 条 1×8P 2.54mm 直排母",
+          note: "方焊盘为 VCC (5V)；线序从方焊盘起依次为 VCC, GND, LRCLK, BCLK, DIN, WS, SCK, SD。",
+          rect: [32.0, 22.0, 56.0, 35.0],
+          labelPos: [44.0, 27.2],
+          labelLines: ["U3: MAX98357 功放", "1×8P 排母 (方=VCC)"],
+          pads
+        };
+      })(),
+
+      {
+        ref: "U4", kind: "req", name: "3.7V 升 5V 2.4A 充放电蓝板",
+        spec: "用 4 根 1.5mm 镀锡铜丝或 2.54mm 排针穿孔架高 ~3mm 焊接",
+        note: "Type-C 充电口朝板边外侧伸出（照片视角朝左）。4 焊盘：5V(方)、GND(圆)、B-(圆)、B+(方)。",
+        rect: [58.5, 10.5, 77.5, 36.5],
+        labelPos: [68.0, 23.0],
+        labelLines: ["U4: 升压蓝板", "Type-C 朝板边"],
+        pads: [
+          {x: 60.5, y: 12.5, drill: 1.6, size: 3.0, shape: "rect", lbl: "B+"},
+          {x: 60.5, y: 29.5, drill: 1.6, size: 3.0, shape: "circle", lbl: "B-"},
+          {x: 75.5, y: 12.5, drill: 1.6, size: 3.0, shape: "circle", lbl: "GND"},
+          {x: 75.5, y: 34.5, drill: 1.6, size: 3.0, shape: "rect", lbl: "5V"}
+        ]
+      },
+
+      {
+        ref: "J1", kind: "req", name: "J1: OLED 屏幕接口 (1×4P)",
+        spec: "焊 1×4P 2.54mm 排针 或 XH2.54-4P 插座",
+        note: "线序（从方焊盘起）：GND(方)、3V3、SCL、SDA，与常见 0.96 寸 OLED 完全同序。",
+        rect: [6.2, 7.2, 16.4, 9.8],
+        callout: { side: "bottom", tx: 11.3, ty: 2.0, text: "J1 OLED (1×4P)", sub: "方=GND" },
+        pads: [0,1,2,3].map(k => ({x: 7.5 + k*2.54, y: 8.5, drill: 0.95, size: 1.4, shape: k===0?"rect":"circle"}))
+      },
+
+      {
+        ref: "J2", kind: "req", name: "J2: ES7210 四麦阵列接口 (2×5P)",
+        spec: "焊 2×5P 2.54mm 双排针",
+        note: "线序与 ES7210 圆盘模块 100% 同序；方焊盘为 MCLK (GPIO38)。",
+        rect: [16.7, 6.7, 29.4, 11.8],
+        callout: { side: "bottom", tx: 23.1, ty: 2.0, text: "J2 ES7210 (2×5P)", sub: "四麦 · 方=MCLK" },
+        pads: [
+          ...[0,1,2,3,4].map(k => ({x: 18.0 + k*2.54, y: 8.0, drill: 0.95, size: 1.4, shape: k===0?"rect":"circle"})),
+          ...[0,1,2,3,4].map(k => ({x: 18.0 + k*2.54, y: 10.54, drill: 0.95, size: 1.4, shape: "circle"}))
+        ]
+      },
+
+      {
+        ref: "J3", kind: "req", name: "J3: OV2640 摄像头接口 (2×9P)",
+        spec: "焊 2×9P 2.54mm 双排针",
+        note: "线序与自带晶振的 OV2640 完全同序；方焊盘为 GND。板内已连好 PWDN→GND、RST→3.3V。",
+        rect: [33.2, 6.7, 56.1, 11.8],
+        callout: { side: "bottom", tx: 44.7, ty: 2.0, text: "J3 OV2640 (2×9P)", sub: "摄像头 · 方=GND" },
+        pads: [
+          ...[0,1,2,3,4,5,6,7,8].map(k => ({x: 34.5 + k*2.54, y: 8.0, drill: 0.95, size: 1.4, shape: k===0?"rect":"circle"})),
+          ...[0,1,2,3,4,5,6,7,8].map(k => ({x: 34.5 + k*2.54, y: 10.54, drill: 0.95, size: 1.4, shape: "circle"}))
+        ]
+      },
+
+      {
+        ref: "J4", kind: "req", name: "J4: 左 N20 减速电机接口 (2P)",
+        spec: "焊 1×2P 2.54mm 排针，或直接将电机线焊入孔中",
+        note: "方焊盘为 L+，圆焊盘为 L-（若转向相反，调换接线或改固件 MOTOR_L_INVERT 即可）。",
+        rect: [2.2, 18.2, 5.8, 24.3],
+        callout: { side: "right", tx: -1.5, ty: 21.3, text: "J4 左电机 (2P)", sub: "方=L+" },
+        pads: [
+          {x: 4.0, y: 20.0, drill: 1.0, size: 1.8, shape: "rect"},
+          {x: 4.0, y: 22.54, drill: 1.0, size: 1.8, shape: "circle"}
+        ]
+      },
+
+      {
+        ref: "J5", kind: "req", name: "J5: 右 N20 减速电机接口 (2P)",
+        spec: "焊 1×2P 2.54mm 排针，或直接将电机线焊入孔中",
+        note: "方焊盘为 R+，圆焊盘为 R-。",
+        rect: [2.2, 26.2, 5.8, 32.3],
+        callout: { side: "right", tx: -1.5, ty: 29.3, text: "J5 右电机 (2P)", sub: "方=R+" },
+        pads: [
+          {x: 4.0, y: 28.0, drill: 1.0, size: 1.8, shape: "rect"},
+          {x: 4.0, y: 30.54, drill: 1.0, size: 1.8, shape: "circle"}
+        ]
+      },
+
+      {
+        ref: "J6", kind: "req", name: "J6: 18650 电池座 (PH2.0-2P)",
+        spec: "焊 PH2.0-2P 白色直插母座（2.0mm 间距）",
+        note: "⚠️ 务必核对正负极！方焊盘为电池正极 + (红线)，圆焊盘为负极 - (黑线)。",
+        rect: [72.0, 41.0, 77.0, 47.0],
+        callout: { side: "left", tx: 79.5, ty: 44.0, text: "J6 电池座 PH2.0", sub: "方=正极(+)" },
+        pads: [
+          {x: 74.5, y: 43.0, drill: 0.9, size: 1.45, shape: "rect"},
+          {x: 74.5, y: 45.0, drill: 0.9, size: 1.45, shape: "circle"}
+        ]
+      },
+
+      {
+        ref: "SW1", kind: "req", name: "SW1: 总电源拨动开关 (3P)",
+        spec: "焊 SS12D00G3 3 脚直插拨动开关（2.54mm 间距，不分正反）",
+        note: "切断电池正极，关机零耗电。若暂不焊开关，用导线短接方焊盘(1脚)与中间(2脚)即可直通开机。",
+        rect: [72.2, 49.8, 76.8, 58.2],
+        callout: { side: "left", tx: 79.5, ty: 54.0, text: "SW1 总电源开关", sub: "1-2短接直通" },
+        pads: [
+          {x: 74.5, y: 51.46, drill: 1.0, size: 1.7, shape: "rect"},
+          {x: 74.5, y: 54.0, drill: 1.0, size: 1.7, shape: "circle"},
+          {x: 74.5, y: 56.54, drill: 1.0, size: 1.7, shape: "circle"}
+        ]
+      },
+
+      {
+        ref: "C1", kind: "opt", name: "C1: 5V 主干线大储能电容（可选）",
+        spec: "470µF / 10V 直插电解电容（弯脚卧倒贴板焊，高度 < 8mm）",
+        note: "不焊也能用；补焊可防止电机+功放同时启动掉电重启。方焊盘为正极 (+)，圆焊盘为负极 (-)。",
+        rect: [12.0, 45.0, 20.0, 53.0],
+        labelPos: [16.0, 46.8],
+        labelLines: ["C1 470µF"],
+        pads: [
+          {x: 14.25, y: 49.0, drill: 1.0, size: 1.8, shape: "rect", lbl: "+"},
+          {x: 17.75, y: 49.0, drill: 1.0, size: 1.8, shape: "circle", lbl: "-"}
+        ]
+      },
+      {
+        ref: "C2", kind: "opt", name: "C2: 电机电源滤波电容（可选）",
+        spec: "220µF / 10V 直插电解电容（弯脚卧倒贴板焊，高度 < 8mm）",
+        note: "不焊也能用；DRV8833 电机电源就近滤波。方焊盘为正极 (+)，圆焊盘为负极 (-)。",
+        rect: [12.5, 54.5, 19.5, 61.5],
+        labelPos: [16.0, 56.2],
+        labelLines: ["C2 220µF"],
+        pads: [
+          {x: 14.73, y: 58.0, drill: 1.0, size: 1.8, shape: "rect", lbl: "+"},
+          {x: 17.27, y: 58.0, drill: 1.0, size: 1.8, shape: "circle", lbl: "-"}
+        ]
+      },
+      {
+        ref: "C3", kind: "opt", name: "C3: 5V 高频退耦电容（可选）",
+        spec: "100nF (104) 直插瓷片电容（脚距 5.08mm，无正负极）",
+        note: "不焊也能用；藏在 ESP32 排母下方净空区。",
+        rect: [22.5, 47.2, 29.5, 50.8],
+        labelPos: [26.0, 45.6],
+        labelLines: ["C3 104"],
+        pads: [
+          {x: 23.46, y: 49.0, drill: 0.9, size: 1.6, shape: "circle"},
+          {x: 28.54, y: 49.0, drill: 0.9, size: 1.6, shape: "circle"}
+        ]
+      },
+      {
+        ref: "C4", kind: "opt", name: "C4: 3.3V 高频退耦电容（可选）",
+        spec: "100nF (104) 直插瓷片电容（脚距 5.08mm，无正负极）",
+        note: "不焊也能用；藏在 ESP32 排母下方净空区。",
+        rect: [22.5, 56.2, 29.5, 59.8],
+        labelPos: [26.0, 54.6],
+        labelLines: ["C4 104"],
+        pads: [
+          {x: 23.46, y: 58.0, drill: 0.9, size: 1.6, shape: "circle"},
+          {x: 28.54, y: 58.0, drill: 0.9, size: 1.6, shape: "circle"}
+        ]
+      },
+      ...[
+        ["R1", 47.0, "OV2640 CAM_SDA 上拉（摄像头识别失败时优先补焊）"],
+        ["R2", 51.0, "OV2640 CAM_SCL 上拉（摄像头识别失败时优先补焊）"],
+        ["R3", 55.0, "OLED + ES7210 I2C_SDA 备用上拉（通常模块已自带）"],
+        ["R4", 59.0, "OLED + ES7210 I2C_SCL 备用上拉（通常模块已自带）"]
+      ].map(([ref, ry, desc]) => ({
+        ref, kind: "opt", name: `${ref}: 4.7kΩ 上拉电阻（可选）`,
+        spec: "4.7kΩ 1/4W 直插电阻（脚距 7.62mm，无正负极）",
+        note: desc + "。先不焊通常也能正常使用。",
+        rect: [51.0, ry - 1.2, 57.0, ry + 1.2],
+        labelPos: [54.0, ry],
+        labelLines: [ref],
+        pads: [
+          {x: 50.19, y: ry, drill: 0.9, size: 1.55, shape: "circle"},
+          {x: 57.81, y: ry, drill: 0.9, size: 1.55, shape: "circle"}
+        ]
+      }))
+    ];
+
+    function tx(x) { return (rotated ? (BOARD_W - x) : x) * S; }
+    function ty(y) { return (rotated ? (BOARD_H - y) : y) * S; }
+    function trect(r) {
+      const [x1, y1, x2, y2] = r;
+      const rx1 = tx(x1), ry1 = ty(y1), rx2 = tx(x2), ry2 = ty(y2);
+      return { x: Math.min(rx1, rx2), y: Math.min(ry1, ry2), w: Math.abs(rx2 - rx1), h: Math.abs(ry2 - ry1) };
+    }
+
+    function svgEl(tag, attrs = {}, text = null) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      if (text !== null) el.textContent = text;
+      return el;
+    }
+
+    function selectComponent(comp) {
+      selectedRef = comp.ref;
+      document.querySelectorAll(".fp-group").forEach(g => {
+        g.classList.toggle("selected", g.dataset.ref === comp.ref);
+      });
+      document.getElementById("info-ref").textContent = comp.ref;
+      document.getElementById("info-title").textContent = comp.name;
+      const badge = document.getElementById("info-badge");
+      badge.className = "badge";
+      if (comp.kind === "req") {
+        badge.textContent = "必须焊接";
+        badge.classList.add("badge-req");
+      } else if (comp.kind === "opt") {
+        badge.textContent = "可选预留（可先不焊）";
+        badge.classList.add("badge-opt");
+      } else {
+        badge.textContent = "无需焊接";
+        badge.classList.add("badge-hole");
+      }
+      document.getElementById("info-spec").textContent = "焊接规格：" + comp.spec;
+      const noteEl = document.getElementById("info-note");
+      noteEl.textContent = "注意：" + comp.note;
+      noteEl.classList.remove("hidden");
+    }
+
+    function render() {
+      const svg = document.getElementById("pcb-svg");
+      svg.innerHTML = "";
+      svg.setAttribute("viewBox", rotated ? "-145 -18 1070 792" : "-145 -72 1070 792");
+
+      svg.appendChild(svgEl("rect", {
+        x: 0, y: 0, width: BOARD_W * S, height: BOARD_H * S, rx: 25, ry: 25,
+        fill: "#1b2622", stroke: "#475569", "stroke-width": 2.5
+      }));
+
+      const ant = trect([63.8, 42.0, 71.5, 64.5]);
+      svg.appendChild(svgEl("rect", {
+        x: ant.x, y: ant.y, width: ant.w, height: ant.h,
+        fill: "rgba(56, 189, 248, 0.08)", stroke: "#94a3b8", "stroke-width": 1.5, "stroke-dasharray": "6 4"
+      }));
+      svg.appendChild(svgEl("text", {
+        x: ant.x + ant.w / 2, y: ant.y + ant.h / 2,
+        fill: "#94a3b8", "font-size": 15, "text-anchor": "middle", "dominant-baseline": "middle",
+        transform: `rotate(-90 ${ant.x + ant.w / 2} ${ant.y + ant.h / 2})`
+      }, "天线净空区"));
+
+      const order = ["U1", "U2", "U3", "U4", "J1", "J2", "J3", "J4", "J5", "J6", "SW1", "C1", "C2", "C3", "C4", "R1", "R2", "R3", "R4", "H1", "H2", "H3", "H4"];
+      const byRef = Object.fromEntries(COMPONENTS.map(c => [c.ref, c]));
+
+      for (const ref of order) {
+        const comp = byRef[ref];
+        const g = svgEl("g", { class: "fp-group" + (selectedRef === ref ? " selected" : ""), "data-ref": ref });
+        g.addEventListener("click", () => selectComponent(comp));
+
+        const isOpt = comp.kind === "opt";
+        const isHole = comp.kind === "hole";
+        const accent = isHole ? "#94a3b8" : (isOpt ? "#f59e0b" : "#10b981");
+
+        if (comp.rect) {
+          const r = trect(comp.rect);
+          g.appendChild(svgEl("rect", {
+            class: "fp-hl", x: r.x, y: r.y, width: r.w, height: r.h, rx: 3,
+            fill: accent, opacity: ref === "U1" ? 0.07 : 0.14,
+            stroke: accent, "stroke-width": 1.5
+          }));
+          g.appendChild(svgEl("rect", {
+            x: r.x, y: r.y, width: r.w, height: r.h,
+            fill: "none", stroke: isOpt ? "#fbbf24" : "#e2e8f0", "stroke-width": 1.6,
+            "stroke-dasharray": isOpt ? "5 3" : "none"
+          }));
+        }
+
+        for (const p of comp.pads) {
+          const px = tx(p.x), py = ty(p.y);
+          const outerR = (p.size / 2) * S;
+          const innerR = (p.drill / 2) * S;
+          if (isHole) {
+            g.appendChild(svgEl("circle", { cx: px, cy: py, r: outerR, fill: "#334155", stroke: "#64748b", "stroke-width": 1.5 }));
+            g.appendChild(svgEl("circle", { cx: px, cy: py, r: innerR, fill: "#0f172a" }));
+          } else {
+            if (p.shape === "rect") {
+              g.appendChild(svgEl("rect", {
+                x: px - outerR, y: py - outerR, width: outerR * 2, height: outerR * 2,
+                fill: "#facc15", stroke: "#fef08a", "stroke-width": 1
+              }));
+            } else {
+              g.appendChild(svgEl("circle", {
+                cx: px, cy: py, r: outerR, fill: "#d4a24c", stroke: "#fde68a", "stroke-width": 0.8
+              }));
+            }
+            g.appendChild(svgEl("circle", { cx: px, cy: py, r: innerR, fill: "#111827" }));
+            if (p.lbl && comp.ref === "U4") {
+              const dx = (p.x < 68 ? (rotated ? -24 : 24) : (rotated ? 24 : -24));
+              g.appendChild(svgEl("text", {
+                x: px + dx, y: py + 5, fill: p.shape === "rect" ? "#fde047" : "#cbd5e1",
+                "font-size": 14, "font-weight": "bold", "text-anchor": "middle"
+              }, p.lbl));
+            }
+          }
+        }
+
+        if (comp.labelPos && comp.labelLines) {
+          const lx = tx(comp.labelPos[0]);
+          const ly = ty(comp.labelPos[1]);
+          const isR = comp.ref.startsWith("R");
+          const isC = comp.ref.startsWith("C");
+          const lines = comp.ref === "U1"
+            ? ["U1: ESP32-S3 主控", rotated ? "2×22P 排母 · 天线朝左" : "2×22P 排母 · 天线朝右"]
+            : comp.labelLines;
+          lines.forEach((line, idx) => {
+            g.appendChild(svgEl("text", {
+              x: lx,
+              y: ly + (idx - (lines.length - 1) / 2) * 20 + (isR ? 5 : (isC ? 0 : 5)),
+              fill: isOpt ? "#fde68a" : "#f8fafc",
+              "font-size": isR ? 13 : (isC ? 13 : (idx === 0 ? 17 : 14)),
+              "font-weight": idx === 0 ? "bold" : "normal",
+              "text-anchor": "middle"
+            }, line));
+          });
+        }
+
+        if (comp.callout) {
+          const r = trect(comp.rect);
+          const cx = r.x + r.w / 2;
+          const cy = r.y + r.h / 2;
+          let side = comp.callout.side;
+          if (!rotated) {
+            if (side === "left") side = "right";
+            else if (side === "right") side = "left";
+            else if (side === "bottom") side = "top";
+          }
+
+          let bx, by, anchor, lx1, ly1, lx2, ly2;
+          if (side === "left") {
+            lx1 = r.x; ly1 = cy; lx2 = -14; ly2 = cy; bx = -18; by = cy; anchor = "end";
+          } else if (side === "right") {
+            lx1 = r.x + r.w; ly1 = cy; lx2 = BOARD_W * S + 14; ly2 = cy; bx = BOARD_W * S + 18; by = cy; anchor = "start";
+          } else if (side === "bottom") {
+            lx1 = cx; ly1 = r.y + r.h; lx2 = cx; ly2 = BOARD_H * S + 24; bx = cx; by = BOARD_H * S + 42; anchor = "middle";
+          } else {
+            lx1 = cx; ly1 = r.y; lx2 = cx; ly2 = -20; bx = cx; by = -42; anchor = "middle";
+          }
+
+          g.appendChild(svgEl("line", {
+            class: "callout-line", x1: lx1, y1: ly1, x2: lx2, y2: ly2,
+            stroke: "#34d399", "stroke-width": 1.8
+          }));
+          g.appendChild(svgEl("circle", { cx: lx1, cy: ly1, r: 3, fill: "#34d399" }));
+
+          let adjX = bx;
+          if (side === "bottom" || side === "top") {
+            if (comp.ref === "J1") adjX = rotated ? cx + 52 : cx - 52;
+            if (comp.ref === "J2") adjX = cx;
+            if (comp.ref === "J3") adjX = rotated ? cx - 25 : cx + 25;
+          }
+
+          g.appendChild(svgEl("text", {
+            x: adjX, y: by - 2, fill: "var(--fg)",
+            "font-size": 15, "font-weight": "bold", "text-anchor": anchor
+          }, comp.callout.text));
+          g.appendChild(svgEl("text", {
+            x: adjX, y: by + 16, fill: "#d97706",
+            "font-size": 13, "font-weight": "600", "text-anchor": anchor
+          }, comp.callout.sub));
+        }
+
+        svg.appendChild(g);
+      }
+
+      const rGrpX = tx(54.0);
+      const rGrpY = rotated ? ty(62.2) : ty(43.8);
+      svg.appendChild(svgEl("text", {
+        x: rGrpX, y: rGrpY, fill: "#fbbf24", "font-size": 13, "font-weight": "bold", "text-anchor": "middle"
+      }, "R1~R4: 4.7kΩ(可选)"));
+    }
+
+    document.getElementById("btn-rot").addEventListener("click", () => {
+      rotated = !rotated;
+      document.getElementById("btn-rot").textContent = rotated
+        ? "当前：照片视角 (180°) · 点击翻转"
+        : "当前：设计图视角 (0°) · 点击翻转";
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
