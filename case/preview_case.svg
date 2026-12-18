@@ -43,15 +43,25 @@
     <text x="2" y="95" fill="#f0883e" font-size="11">15°仰角</text>
     <!-- 下底盘 (31mm高) -->
     <rect x="0" y="159" width="202" height="78" rx="4" fill="#22272e" stroke="#768390" stroke-width="2"/>
-    <!-- Type-C 充电口 & 电源开关 -->
-    <rect x="55" y="164" width="32" height="18" rx="3" fill="#0d1117" stroke="#3fb950" stroke-width="1.8"/>
-    <text x="71" y="194" fill="#3fb950" font-size="9" text-anchor="middle">Type-C充电</text>
-    <rect x="135" y="166" width="25" height="15" rx="2" fill="#0d1117" stroke="#d29922" stroke-width="1.8"/>
-    <text x="147" y="194" fill="#d29922" font-size="9" text-anchor="middle">电源开关</text>
-    <!-- N20 轴孔 -->
-    <circle cx="106" cy="212" r="8" fill="#0d1117" stroke="#58a6ff" stroke-width="2"/>
-    <text x="106" y="232" fill="#79c0ff" font-size="9" text-anchor="middle">N20轴</text>
-    <text x="101" y="260" fill="#e6edf3" font-size="11" text-anchor="middle">机身长 80.8mm</text>
+    <!-- Type-C 充电口 (U型槽) & 横置电源开关 (U型槽+外侧指槽) -->
+    <rect x="55" y="159" width="32" height="23" rx="2" fill="#0d1117" stroke="#3fb950" stroke-width="1.8"/>
+    <text x="71" y="196" fill="#3fb950" font-size="9" text-anchor="middle">Type-C充电(U槽)</text>
+    <!-- 18mm 外侧指槽示意 -->
+    <rect x="125" y="159" width="45" height="24" rx="2" fill="#1b2028" stroke="#d29922" stroke-dasharray="3,2" stroke-width="1.2"/>
+    <!-- 13mm 贯穿开关 U 槽 -->
+    <rect x="131" y="159" width="33" height="24" rx="2" fill="#0d1117" stroke="#d29922" stroke-width="1.8"/>
+    <text x="147" y="196" fill="#d29922" font-size="9" text-anchor="middle">横置开关(U槽+指槽)</text>
+    <!-- 链齿指尖陀螺履带轮廓示意 (前大轮 Y=-9 Z=11, 后小轮 Y=+21.4 Z=5) -->
+    <polygon points="48,187 170,213 170,253 48,253" fill="none" stroke="#8b949e" stroke-dasharray="4,3" stroke-width="1.5"/>
+    <!-- 大轮 N20 主动轴孔 -->
+    <circle cx="78" cy="212" r="24" fill="none" stroke="#58a6ff" stroke-dasharray="3,2" stroke-width="1.3"/>
+    <circle cx="78" cy="212" r="7" fill="#0d1117" stroke="#58a6ff" stroke-width="2"/>
+    <text x="78" y="200" fill="#79c0ff" font-size="9" text-anchor="middle">N20大轮</text>
+    <!-- 小轮 M3 从动固定孔 -->
+    <circle cx="154" cy="227" r="15" fill="none" stroke="#f0883e" stroke-dasharray="3,2" stroke-width="1.3"/>
+    <circle cx="154" cy="227" r="4.5" fill="#0d1117" stroke="#f0883e" stroke-width="2"/>
+    <text x="154" y="218" fill="#f0883e" font-size="9" text-anchor="middle">M3小轮</text>
+    <text x="101" y="268" fill="#e6edf3" font-size="11" text-anchor="middle">机身长 80.8mm（底盘离地 ~6.5mm）</text>
   </g>
 
   <!-- 3. 俯视图 (Top View) -->

@@ -32,9 +32,14 @@ PCB_HOLE_X = 71.0 / 2.0  # 35.5
 PCB_HOLE_Y = 63.0 / 2.0  # 31.5
 PCB_Z      = 21.0        # PCB 底面高度（紧贴 18650 电池上方，压低整机高度）
 
-# N20 电机 (12x10x24 + 10mm 轴)
-N20_Y = 2.0
-N20_Z = 11.0
+# N20 电机 (12x10x24 + 10mm 轴) —— 适配链齿指尖陀螺履带（大头在前、小头在后）
+# 中心距 C=31.0mm，15T/9T 分度圆半径差 ΔR=6.0mm => ΔY=30.4mm, ΔZ=-6.0mm
+N20_Y   = -9.0
+N20_Z   = 11.0
+TRACK_C = 31.0
+TRACK_DR = 6.0
+SMALL_Y = N20_Y + math.sqrt(TRACK_C**2 - TRACK_DR**2)  # +21.41mm
+SMALL_Z = N20_Z - TRACK_DR                             # 5.0mm
 
 # 18650 电池 (Ø18x65)
 BAT_Y = 23.0
@@ -102,6 +107,41 @@ class Mesh:
             ib1 = (cx + r_in * c1, cy + r_in * s1, z0)
             it0 = (cx + r_in * c0, cy + r_in * s0, z1)
             it1 = (cx + r_in * c1, cy + r_in * s1, z1)
+            self.add_quad(ob0, ob1, ot1, ot0)  # outer
+            self.add_quad(ib1, ib0, it0, it1)  # inner
+            self.add_quad(it0, ot0, ot1, it1)  # top
+            self.add_quad(ob0, ib0, ib1, ob1)  # bottom
+
+    def add_cyl_z(self, cx, cy, z0, z1, r, segs=32):
+        """沿 Z 轴的实心圆柱"""
+        bc = (cx, cy, z0)
+        tc = (cx, cy, z1)
+        for i in range(segs):
+            a0 = 2.0 * math.pi * i / segs
+            a1 = 2.0 * math.pi * (i + 1) / segs
+            b0 = (cx + r * math.cos(a0), cy + r * math.sin(a0), z0)
+            b1 = (cx + r * math.cos(a1), cy + r * math.sin(a1), z0)
+            t0 = (cx + r * math.cos(a0), cy + r * math.sin(a0), z1)
+            t1 = (cx + r * math.cos(a1), cy + r * math.sin(a1), z1)
+            self.add_quad(b0, b1, t1, t0)  # side
+            self.add_tri(tc, t0, t1)       # top
+            self.add_tri(bc, b1, b0)       # bottom
+
+    def add_d_ring_z(self, cx, cy, z0, z1, r_out, r_in, d_flat, segs=48):
+        """沿 Z 轴的外圆内 D 型孔轴套（内孔在 +X 侧按 x <= d_flat 平切）"""
+        for i in range(segs):
+            a0 = 2.0 * math.pi * i / segs
+            a1 = 2.0 * math.pi * (i + 1) / segs
+            c0, s0 = math.cos(a0), math.sin(a0)
+            c1, s1 = math.cos(a1), math.sin(a1)
+            ox0, oy0 = cx + r_out * c0, cy + r_out * s0
+            ox1, oy1 = cx + r_out * c1, cy + r_out * s1
+            ix0, iy0 = cx + min(r_in * c0, d_flat), cy + r_in * s0
+            ix1, iy1 = cx + min(r_in * c1, d_flat), cy + r_in * s1
+            ob0 = (ox0, oy0, z0); ob1 = (ox1, oy1, z0)
+            ot0 = (ox0, oy0, z1); ot1 = (ox1, oy1, z1)
+            ib0 = (ix0, iy0, z0); ib1 = (ix1, iy1, z0)
+            it0 = (ix0, iy0, z1); it1 = (ix1, iy1, z1)
             self.add_quad(ob0, ob1, ot1, ot0)  # outer
             self.add_quad(ib1, ib0, it0, it1)  # inner
             self.add_quad(it0, ot0, ot1, it1)  # top
@@ -183,20 +223,30 @@ def build_chassis():
     m.add_box(-ox, -oy, WALL, ox, -iy, CHASSIS_H)
     m.add_box(-ox, iy, WALL, ox, oy, CHASSIS_H)
 
-    # 3. 左墙 (-X): 留 N20 左电机轴孔 (5x5方孔, 中心 Y=2, Z=11) + ESP32 USB 调试口 (Y=8..32, Z=22..30)
+    # 3. 左墙 (-X): N20 左电机轴孔 (大轮) + 小链轮/连杆 M3 固定孔 + ESP32 USB 调试口 (U型槽)
     left_cuts = [
         (N20_Y - 2.6, N20_Y + 2.6, N20_Z - 2.6, N20_Z + 2.6),
-        (8.0, 32.0, 22.0, 30.0),
+        (SMALL_Y - 1.7, SMALL_Y + 1.7, SMALL_Z - 1.7, SMALL_Z + 1.7),
+        (8.0, 32.0, 22.0, CHASSIS_H),
     ]
     m.add_wall_with_cutouts_x(-ox, -ix, -iy, iy, WALL, CHASSIS_H, left_cuts)
 
-    # 4. 右墙 (+X): 留 N20 右电机轴孔 + Type-C 充电口 (Y=-18..-5, Z=22..30) + 电源开关槽 (Y=14..24, Z=22..29)
-    right_cuts = [
+    # 4. 右墙 (+X): N20 右电机轴孔 (大轮) + 小链轮/连杆 M3 固定孔 + Type-C 充电口 + 横置电源开关槽
+    right_cuts_inner = [
         (N20_Y - 2.6, N20_Y + 2.6, N20_Z - 2.6, N20_Z + 2.6),
-        (-18.0, -5.0, 22.0, 30.0),
-        (14.0, 24.0, 22.0, 29.0),
+        (SMALL_Y - 1.7, SMALL_Y + 1.7, SMALL_Z - 1.7, SMALL_Z + 1.7),
+        (-18.0, -5.0, 22.0, CHASSIS_H),
+        (12.5, 25.5, 21.5, CHASSIS_H),
     ]
-    m.add_wall_with_cutouts_x(ix, ox, -iy, iy, WALL, CHASSIS_H, right_cuts)
+    right_cuts_outer = [
+        (N20_Y - 2.6, N20_Y + 2.6, N20_Z - 2.6, N20_Z + 2.6),
+        (SMALL_Y - 1.7, SMALL_Y + 1.7, SMALL_Z - 1.7, SMALL_Z + 1.7),
+        (-18.0, -5.0, 22.0, CHASSIS_H),
+        (10.0, 28.0, 21.5, CHASSIS_H),
+    ]
+    x_mid = ix + WALL / 2.0
+    m.add_wall_with_cutouts_x(ix, x_mid, -iy, iy, WALL, CHASSIS_H, right_cuts_inner)
+    m.add_wall_with_cutouts_x(x_mid, ox, -iy, iy, WALL, CHASSIS_H, right_cuts_outer)
 
     # 5. 双 N20 电机固定卡槽 (机身 12x10x24mm，左右对称)
     # 槽内宽 12.6mm (Y: N20_Y-6.3 .. N20_Y+6.3), 底托高 Z=2.4..5.7, 侧挡板高 Z=2.4..16.5
@@ -208,9 +258,9 @@ def build_chassis():
         # 前后限位壁
         m.add_box(mx0, N20_Y - 8.5, WALL, mx1, N20_Y - 6.3, N20_Z + 5.5)
         m.add_box(mx0, N20_Y + 6.3, WALL, mx1, N20_Y + 8.5, N20_Z + 5.5)
-        # 内侧尾挡板
-        end_x0 = mx1 if side == -1 else mx0 - 2.2
-        end_x1 = mx1 + 2.2 if side == -1 else mx0
+        # 内侧尾挡板（宽 1.2mm，恰好与喇叭框外壁 ±15.3 对齐无重叠）
+        end_x0 = mx1 if side == -1 else mx0 - 1.2
+        end_x1 = mx1 + 1.2 if side == -1 else mx0
         m.add_box(end_x0, N20_Y - 8.5, WALL, end_x1, N20_Y + 8.5, N20_Z + 5.5)
 
     # 6. 18650 电池仓限位挡板 (Ø18.6x66mm 横放于 Y=23mm)
@@ -220,9 +270,9 @@ def build_chassis():
     m.add_box(33.5, BAT_Y - 11.5, WALL, 35.7, BAT_Y + 11.5, 14.0)
 
     # 7. GS28 4Ω 3W 喇叭固定框 (28.0x28.0x13mm, 位于前下部 Y=-21mm)
-    m.add_box(-16.2, SPK_Y - 14.2, WALL, -14.0, SPK_Y + 14.2, 13.0)
-    m.add_box(14.0, SPK_Y - 14.2, WALL, 16.2, SPK_Y + 14.2, 13.0)
-    m.add_box(-16.2, SPK_Y + 14.0, WALL, 16.2, SPK_Y + 16.2, 13.0)
+    m.add_box(-15.3, SPK_Y - 14.2, WALL, -14.0, SPK_Y + 14.2, 13.0)
+    m.add_box(14.0, SPK_Y - 14.2, WALL, 15.3, SPK_Y + 14.2, 13.0)
+    m.add_box(-15.3, SPK_Y + 14.0, WALL, 15.3, SPK_Y + 15.5, 13.0)
 
     # 8. 4 颗 PCB M3 支撑柱 (孔距 71x63mm, 顶面 Z=24.0mm)
     for sx in (-PCB_HOLE_X, PCB_HOLE_X):
@@ -302,10 +352,59 @@ def build_top_shell():
     # 5. 顶部 ES7210 四麦灯环固定座（Ø55.8mm 圆形围框，高 3.5mm，完全不遮挡麦克风和 24 颗灯）
     m.add_ring_z(0.0, roof_cy, H, H + 3.5, MIC_DIA / 2.0, MIC_DIA / 2.0 + 2.4, segs=64)
 
-    # 6. 下沿合盖止口唇边（插入下底盘内腔 2.5mm，防止错位）
-    m.add_box(-ix + 0.4, iy - 2.0, -2.5, ix - 0.4, iy - 0.4, 0.0)
-    m.add_box(-ix + 0.4, -iy + 0.4, -2.5, -ix + 2.0, iy - 0.4, 0.0)
-    m.add_box(ix - 2.0, -iy + 0.4, -2.5, ix - 0.4, iy - 0.4, 0.0)
+    # 6. 下沿合盖止口唇边（插入下底盘内腔 2.5mm，避开四角螺丝耳及左右两侧 U 型接口/开关槽）
+    m.add_box(-33.5, iy - 2.0, -2.5, 33.5, iy - 0.4, 0.0)           # 后侧止口
+    m.add_box(-ix + 0.4, -30.5, -2.5, -ix + 2.0, 6.5, 0.0)          # 左侧止口（避开 ESP32 USB）
+    m.add_box(ix - 2.0, -30.5, -2.5, ix - 0.4, -19.5, 0.0)          # 右前止口（避开 Type-C）
+    m.add_box(ix - 2.0, -3.5, -2.5, ix - 0.4, 11.0, 0.0)            # 右中止口（避开 Type-C 与 SW1）
+
+    return m
+
+
+# ==================== Part 3: 指尖陀螺履带转接套件 (方案 A，左右全套免支撑) ====================
+def build_wheel_kit():
+    """
+    一次打印左右全套 6 个零件（全部底面平放 Z=0，免支撑）：
+      - 2x N20 D型轴 → 大链轮 5 销转接卡盘（外径 22.8mm，5颗 Ø3.2mm 销钉均布 R=8.9mm 插入腰形孔）
+      - 2x 大轮内侧隔套垫圈（外径 10mm，内孔 6.4mm，厚 2.5mm，保证 8.5mm 链条不刮底盘侧壁）
+      - 2x 小轮 M3 滑动轴套（法兰厚 2.5mm + Ø5.6×4.0mm 滑动轴颈 + Ø3.4mm M3通孔，锁死连杆且小轮顺滑空转）
+    """
+    m = Mesh()
+
+    # 1. 左右 2 个 N20 D型轴 5 销转接卡盘 (位于 X=-16, +16, Y=0)
+    for cx in (-16.0, 16.0):
+        cy = 0.0
+        # 底座圆盘 (R=11.4mm, 厚 2.6mm，中心带 Ø3.3mm D型通孔，平切 d_flat=1.15mm)
+        m.add_d_ring_z(cx, cy, 0.0, 2.6, r_out=11.4, r_in=1.65, d_flat=1.15, segs=48)
+        # 中心定位轴套 (外径 Ø5.6mm 插进大链轮 Ø6mm 孔定心，高 Z=2.6..7.6mm 深入咬合 N20 轴)
+        m.add_d_ring_z(cx, cy, 2.6, 7.6, r_out=2.8, r_in=1.65, d_flat=1.15, segs=48)
+        # 5 颗传扭圆销 (Ø3.2mm, 均布 R=8.9mm, 高 Z=2.6..5.8mm 插入大链轮 5 个腰形孔)
+        for k in range(5):
+            ang = 2.0 * math.pi * k / 5.0
+            px = cx + 8.9 * math.cos(ang)
+            py = cy + 8.9 * math.sin(ang)
+            m.add_cyl_z(px, py, 2.6, 5.8, r=1.6, segs=24)
+
+    # 2. 左右 2 个大轮内侧隔套垫圈 (位于 X=-16, +16, Y=24)
+    for cx in (-16.0, 16.0):
+        m.add_ring_z(cx, 24.0, 0.0, 2.5, r_in=3.2, r_out=5.0, segs=32)
+
+    # 3. 左右 2 个小轮 M3 滑动轴套 (位于 X=-16, +16, Y=40)
+    for cx in (-16.0, 16.0):
+        # 底座隔套法兰 (外径 10mm, 内孔 3.4mm, 厚 2.5mm)
+        m.add_ring_z(cx, 40.0, 0.0, 2.5, r_in=1.7, r_out=5.0, segs=32)
+        # 滑动轴颈 (外径 5.6mm 适配 Ø6mm 小轮孔, 内孔 3.4mm 穿 M3 螺丝, 高 4.0mm 容纳连杆+小轮且不压死)
+        m.add_ring_z(cx, 40.0, 2.5, 6.5, r_in=1.7, r_out=2.8, segs=32)
+
+    # 4. 2.0x2.0mm 水口连杆框架（将 6 个零件连成单一整体，防嘉立创检测为装配体；打印后用斜口钳剪断即可）
+    # 前横杆：连接左右大链轮卡盘 (Y=0, 外半径 11.4 -> 深入 1.0mm)
+    m.add_box(-5.6, -1.0, 0.0, 5.6, 1.0, 2.0)
+    # 后横杆：连接左右小轮滑动轴套底座 (Y=40, 外半径 5.0 -> 深入 0.8mm)
+    m.add_box(-11.8, 39.0, 0.0, 11.8, 41.0, 2.0)
+    # 左右竖杆：连接 大卡盘 -> 大轮隔套垫圈 -> 小轮滑动轴套
+    for cx in (-16.0, 16.0):
+        m.add_box(cx - 1.0, 10.4, 0.0, cx + 1.0, 19.8, 2.0)
+        m.add_box(cx - 1.0, 28.2, 0.0, cx + 1.0, 35.8, 2.0)
 
     return m
 
@@ -335,26 +434,29 @@ module chassis() {
             // 4x PCB M3 支撑柱 (孔距 71x63mm, 高度 21mm)
             for (sx = [-35.5, 35.5], sy = [-31.5, 31.5])
                 translate([sx, sy, wall]) cylinder(h=21-wall, r=3.4);
-            // 双 N20 电机座 (12x10x24mm)
+            // 双 N20 电机座 (12x10x24mm, 位于 Y=-9 适配前大后小履带)
             for (side = [-1, 1]) {
                 x0 = (side == -1) ? -inner_w/2 : inner_w/2 - 24.5;
-                translate([x0, 2-8.5, wall]) cube([24.5, 17, 14]);
+                translate([x0, -9-8.5, wall]) cube([24.5, 17, 14]);
             }
         }
         // PCB M3 螺丝孔
         for (sx = [-35.5, 35.5], sy = [-31.5, 31.5])
             translate([sx, sy, wall]) cylinder(h=25, r=1.45);
-        // N20 电机内槽与轴孔
+        // N20 电机内槽与大轮轴孔 (Y=-9, Z=11)
         for (side = [-1, 1]) {
             x0 = (side == -1) ? -inner_w/2 : inner_w/2 - 24.5;
-            translate([x0, 2-6.3, 5.8]) cube([24.5, 12.6, 12]);
+            translate([x0, -9-6.3, 5.8]) cube([24.5, 12.6, 12]);
         }
-        translate([-outer_w/2-1, 2, 11]) rotate([0,90,0]) cylinder(h=outer_w+2, r=2.6);
-        // 右侧 Type-C 充电口 & 电源开关
-        translate([inner_w/2-1, -18, 22]) cube([wall+2, 13, 8]);
-        translate([inner_w/2-1, 14, 22]) cube([wall+2, 10, 7]);
-        // 左侧 ESP32 USB 调试口
-        translate([-outer_w/2-1, 8, 22]) cube([wall+2, 24, 8]);
+        translate([-outer_w/2-1, -9, 11]) rotate([0,90,0]) cylinder(h=outer_w+2, r=2.6);
+        // 小链轮 & 连杆 M3 固定孔 (Y=+21.41, Z=5.0, 与大轮中心距 31mm, 高差 6mm)
+        translate([-outer_w/2-1, 21.41, 5.0]) rotate([0,90,0]) cylinder(h=outer_w+2, r=1.7);
+        // 右侧 Type-C 充电口 (U型槽) & 横置电源开关槽 (13mm U型通槽 + 18mm×1.2mm 外侧指槽)
+        translate([inner_w/2-1, -18, 22]) cube([wall+2, 13, chassis_h-21]);
+        translate([inner_w/2-1, 12.5, 21.5]) cube([wall+2, 13, chassis_h-20.5]);
+        translate([inner_w/2+wall/2, 10.0, 21.5]) cube([wall/2+1, 18, chassis_h-20.5]);
+        // 左侧 ESP32 USB 调试口 (U型槽)
+        translate([-outer_w/2-1, 8, 22]) cube([wall+2, 24, chassis_h-21]);
         // 底部 GS28 喇叭出音槽
         for (k = [-2:2])
             translate([-10.5, -21 + k*4.2 - 1.1, -1]) cube([21, 2.2, wall+2]);
@@ -393,9 +495,56 @@ module top_shell() {
     }
 }
 
-// 预览时取消下面注释即可单独渲染底盘或上盖：
+module d_shaft_hole(h=10, d=3.3, flat=2.8) {
+    intersection() {
+        cylinder(h=h, d=d);
+        translate([-d/2, -d/2, 0]) cube([flat, d, h]);
+    }
+}
+
+module wheel_kit() {
+    // 2x N20 D型轴 -> 大链轮 5 销转接卡盘
+    for (cx = [-16, 16]) {
+        translate([cx, 0, 0]) difference() {
+            union() {
+                cylinder(h=2.6, d=22.8);
+                cylinder(h=7.6, d=5.6);
+                for (k = [0:4])
+                    rotate([0, 0, k*72]) translate([8.9, 0, 2.6]) cylinder(h=3.2, d=3.2);
+            }
+            translate([0, 0, -0.5]) d_shaft_hole(h=9, d=3.3, flat=2.8);
+        }
+    }
+    // 2x 大轮内侧隔套垫圈 (厚 2.5mm)
+    for (cx = [-16, 16]) {
+        translate([cx, 24, 0]) difference() {
+            cylinder(h=2.5, d=10.0);
+            translate([0, 0, -0.5]) cylinder(h=3.5, d=6.4);
+        }
+    }
+    // 2x 小轮 M3 滑动轴套 (法兰 2.5mm + Ø5.6x4.0mm 滑动轴颈)
+    for (cx = [-16, 16]) {
+        translate([cx, 40, 0]) difference() {
+            union() {
+                cylinder(h=2.5, d=10.0);
+                cylinder(h=6.5, d=5.6);
+            }
+            translate([0, 0, -0.5]) cylinder(h=7.5, d=3.4);
+        }
+    }
+    // 2.0x2.0mm 水口连杆框架（合成单一整体，打印后剪断）
+    translate([-5.6, -1.0, 0]) cube([11.2, 2.0, 2.0]);
+    translate([-11.8, 39.0, 0]) cube([23.6, 2.0, 2.0]);
+    for (cx = [-16, 16]) {
+        translate([cx - 1.0, 10.4, 0]) cube([2.0, 9.4, 2.0]);
+        translate([cx - 1.0, 28.2, 0]) cube([2.0, 7.6, 2.0]);
+    }
+}
+
+// 预览时取消下面注释即可单独渲染底盘、上盖或轮组转接件：
 chassis();
 translate([0, 0, chassis_h + 6]) top_shell();
+// wheel_kit();
 """
 
 
@@ -446,15 +595,25 @@ def save_preview_svg(path):
     <text x="2" y="95" fill="#f0883e" font-size="11">15°仰角</text>
     <!-- 下底盘 (31mm高) -->
     <rect x="0" y="159" width="202" height="78" rx="4" fill="#22272e" stroke="#768390" stroke-width="2"/>
-    <!-- Type-C 充电口 & 电源开关 -->
-    <rect x="55" y="164" width="32" height="18" rx="3" fill="#0d1117" stroke="#3fb950" stroke-width="1.8"/>
-    <text x="71" y="194" fill="#3fb950" font-size="9" text-anchor="middle">Type-C充电</text>
-    <rect x="135" y="166" width="25" height="15" rx="2" fill="#0d1117" stroke="#d29922" stroke-width="1.8"/>
-    <text x="147" y="194" fill="#d29922" font-size="9" text-anchor="middle">电源开关</text>
-    <!-- N20 轴孔 -->
-    <circle cx="106" cy="212" r="8" fill="#0d1117" stroke="#58a6ff" stroke-width="2"/>
-    <text x="106" y="232" fill="#79c0ff" font-size="9" text-anchor="middle">N20轴</text>
-    <text x="101" y="260" fill="#e6edf3" font-size="11" text-anchor="middle">机身长 80.8mm</text>
+    <!-- Type-C 充电口 (U型槽) & 横置电源开关 (U型槽+外侧指槽) -->
+    <rect x="55" y="159" width="32" height="23" rx="2" fill="#0d1117" stroke="#3fb950" stroke-width="1.8"/>
+    <text x="71" y="196" fill="#3fb950" font-size="9" text-anchor="middle">Type-C充电(U槽)</text>
+    <!-- 18mm 外侧指槽示意 -->
+    <rect x="125" y="159" width="45" height="24" rx="2" fill="#1b2028" stroke="#d29922" stroke-dasharray="3,2" stroke-width="1.2"/>
+    <!-- 13mm 贯穿开关 U 槽 -->
+    <rect x="131" y="159" width="33" height="24" rx="2" fill="#0d1117" stroke="#d29922" stroke-width="1.8"/>
+    <text x="147" y="196" fill="#d29922" font-size="9" text-anchor="middle">横置开关(U槽+指槽)</text>
+    <!-- 链齿指尖陀螺履带轮廓示意 (前大轮 Y=-9 Z=11, 后小轮 Y=+21.4 Z=5) -->
+    <polygon points="48,187 170,213 170,253 48,253" fill="none" stroke="#8b949e" stroke-dasharray="4,3" stroke-width="1.5"/>
+    <!-- 大轮 N20 主动轴孔 -->
+    <circle cx="78" cy="212" r="24" fill="none" stroke="#58a6ff" stroke-dasharray="3,2" stroke-width="1.3"/>
+    <circle cx="78" cy="212" r="7" fill="#0d1117" stroke="#58a6ff" stroke-width="2"/>
+    <text x="78" y="200" fill="#79c0ff" font-size="9" text-anchor="middle">N20大轮</text>
+    <!-- 小轮 M3 从动固定孔 -->
+    <circle cx="154" cy="227" r="15" fill="none" stroke="#f0883e" stroke-dasharray="3,2" stroke-width="1.3"/>
+    <circle cx="154" cy="227" r="4.5" fill="#0d1117" stroke="#f0883e" stroke-width="2"/>
+    <text x="154" y="218" fill="#f0883e" font-size="9" text-anchor="middle">M3小轮</text>
+    <text x="101" y="268" fill="#e6edf3" font-size="11" text-anchor="middle">机身长 80.8mm（底盘离地 ~6.5mm）</text>
   </g>
 
   <!-- 3. 俯视图 (Top View) -->
@@ -487,6 +646,11 @@ def main():
     top_path = os.path.join(HERE, "minibot_top_shell.stl")
     top.save_stl(top_path)
     print(f"Generated {top_path}: {len(top.tris)} tris, bbox={tuple(round(v,2) for v in top.bbox())}")
+
+    kit = build_wheel_kit()
+    kit_path = os.path.join(HERE, "minibot_wheel_kit.stl")
+    kit.save_stl(kit_path)
+    print(f"Generated {kit_path}: {len(kit.tris)} tris, bbox={tuple(round(v,2) for v in kit.bbox())}")
 
     scad_path = os.path.join(HERE, "minibot_case.scad")
     with open(scad_path, "w", encoding="utf-8") as f:
