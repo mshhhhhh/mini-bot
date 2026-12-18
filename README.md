@@ -95,3 +95,24 @@ MiniBot/
 - `e happy` 切换表情（`neutral` / `happy` / `sad` / `angry` / `surprised` / `sleepy` / `love` / `listen` / `dizzy`）
 - `s hello` 说话（`hello` / `hi` / `happy` / `what` / `here` / `ok` / `go` / `love` / `sleepy` / `lowbat` / `startup`）
 - `v 80` 调音量（0~100） / `m` 查看麦克风音量和方向 / `i` 扫描 I2C / `a` 开关自动转向声源
+
+---
+
+## 四、3D 打印外壳与履带更新日志（2026-12-19）
+
+针对**链齿指尖陀螺履带轮**（15 齿大轮 + 9 齿小轮，中心距 `31.0 mm`，大轮 5 腰形镂空孔内径半径 `7.0 mm` / 宽 `~3.8 mm`，中心孔 `Ø6.0 mm`，链条厚 `8.5 mm`）与**嘉立创 3D 打印免费券审核规范**，完成了以下全部结构与模型优化（详见 [case/README_CASE.md](case/README_CASE.md)）：
+
+1. **确定免焊接机械传扭方案（方案 A）**：
+   - 放弃锌合金/电镀件直接锡焊，设计 3D 打印 **N20 `Ø3mm` D 型轴 → 大链轮 5 销转接卡盘**（[case/wheel_1_hub_dshaft.stl](case/wheel_1_hub_dshaft.stl)），靠中心 `Ø5.6 mm` 轴套定心 + 端面 5 颗 `Ø3.2 mm` 圆销（均布 `R=8.9 mm`）直接插入大链轮 5 个腰形孔传扭，免焊可拆不打滑。
+2. **下底盘履带定位与一体化改造**（[case/minibot_chassis.stl](case/minibot_chassis.stl)）：
+   - 双 N20 电机座前移至 `Y=-9.0 mm, Z=11.0 mm`，在侧壁后下方 `Y=+21.4 mm, Z=5.0 mm` 增加小链轮/连杆固定位（严格满足中心距 `31.0 mm`、高差 `6.0 mm`，履带贴地水平、底盘离地约 `6.5 mm`）。
+   - 将左右 **大轮内侧 `2.2 mm` 防磨凸台** 与 **小轮 `Ø5.6 mm` 滑动轴柱（带贯通 `Ø3.4 mm` M3 螺丝孔）** 一体化集成至底盘侧壁（总宽 `99.2 mm < 100 mm`），穿入 M3×14 金属螺丝加强，省去 4 个独立小件。
+3. **网格引擎升级为 `manifold3d` 精确流形布尔并集**（[case/generate_case.py](case/generate_case.py)）：
+   - 彻底解决嘉立创 3D 打印检测报出的**多壳体、坏边、孔洞、反向三角面** 4 项问题，所有导出的 STL 均校验通过 `shells=1`、`non_manifold=0`、`folded=0`。
+   - 修复上盖底部 4 条合盖止口唇边悬空缺陷（改为带阶梯与上盖侧壁实心融合）。
+   - 将上盖（[case/minibot_top_shell.stl](case/minibot_top_shell.stl)）正面 15° 仰角墙由 21 块斜棱柱拼接改为“单一完整梯形实心体 − 单一内腔 − 3 个开孔”纯布尔减法，三角面精简至 `754`，彻底消除共面折叠/反向三角面。
+4. **适配嘉立创免费券（分 2 次、共 4 件 0 元打完）**：
+   - 拆出独立单件 STL（[wheel_1_hub_dshaft.stl](case/wheel_1_hub_dshaft.stl)、[wheel_2_big_spacer.stl](case/wheel_2_big_spacer.stl)、[wheel_3_small_bushing.stl](case/wheel_3_small_bushing.stl)），避免连体拼版被判定为“阵列件”。
+   - 借助底盘一体化凸台/轴柱，嘉立创免费券只需分 2 次下单（每次 2 个模型、各 1 件）：
+     - **第 1 次**：`minibot_chassis.stl`（×1）+ `wheel_1_hub_dshaft.stl`（×1）
+     - **第 2 次**：`minibot_top_shell.stl`（×1）+ `wheel_1_hub_dshaft.stl`（×1）

@@ -10,6 +10,8 @@ MiniBot 瓦力履带小车风（正面 15° 仰角）3D 打印外壳生成器
 import math
 import os
 import struct
+import numpy as np
+import manifold3d as m3d
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -51,141 +53,149 @@ SPK_Y = -21.0
 MIC_DIA = 55.8
 
 
-# ==================== 纯 Python 三角网格工具 ====================
+# ==================== 基于 manifold3d 的精确水密流形网格工具 ====================
+def _tris_to_manifold(tris):
+    """将封闭三角面列表转换为 manifold3d.Manifold 实体"""
+    vmap = {}
+    verts = []
+    faces = []
+    for a, b, c in tris:
+        idx = []
+        for p in (a, b, c):
+            key = (round(p[0], 6), round(p[1], 6), round(p[2], 6))
+            vi = vmap.get(key)
+            if vi is None:
+                vi = len(verts)
+                vmap[key] = vi
+                verts.append(p)
+            idx.append(vi)
+        if idx[0] != idx[1] and idx[1] != idx[2] and idx[2] != idx[0]:
+            faces.append(idx)
+    mesh = m3d.Mesh(
+        vert_properties=np.array(verts, dtype=np.float32),
+        tri_verts=np.array(faces, dtype=np.uint32),
+    )
+    return m3d.Manifold(mesh)
+
+
+def _prism_8_tris(b0, b1, b2, b3, t0, t1, t2, t3):
+    tris = []
+    def q(a, b, c, d):
+        tris.append((a, b, c))
+        tris.append((a, c, d))
+    q(b0, b3, b2, b1)  # bottom
+    q(t0, t1, t2, t3)  # top
+    q(b0, b1, t1, t0)  # side 0-1
+    q(b1, b2, t2, t1)  # side 1-2
+    q(b2, b3, t3, t2)  # side 2-3
+    q(b3, b0, t0, t3)  # side 3-0
+    return tris
+
+
 class Mesh:
     def __init__(self):
-        self.tris = []  # list of ((x1,y1,z1), (x2,y2,z2), (x3,y3,z3))
+        self.solids = []
+        self._merged = None
 
-    def add_tri(self, a, b, c):
-        self.tris.append((a, b, c))
-
-    def add_quad(self, a, b, c, d):
-        self.tris.append((a, b, c))
-        self.tris.append((a, c, d))
+    def _add_tris_solid(self, tris):
+        if tris:
+            self.solids.append(_tris_to_manifold(tris))
+            self._merged = None
 
     def add_box(self, x0, y0, z0, x1, y1, z1):
         if x1 <= x0 or y1 <= y0 or z1 <= z0:
             return
-        p000 = (x0, y0, z0); p100 = (x1, y0, z0)
-        p110 = (x1, y1, z0); p010 = (x0, y1, z0)
-        p001 = (x0, y0, z1); p101 = (x1, y0, z1)
-        p111 = (x1, y1, z1); p011 = (x0, y1, z1)
-        # Bottom (-Z)
-        self.add_quad(p000, p010, p110, p100)
-        # Top (+Z)
-        self.add_quad(p001, p101, p111, p011)
-        # Front (-Y)
-        self.add_quad(p000, p100, p101, p001)
-        # Back (+Y)
-        self.add_quad(p110, p010, p011, p111)
-        # Left (-X)
-        self.add_quad(p010, p000, p001, p011)
-        # Right (+X)
-        self.add_quad(p100, p110, p111, p101)
+        box = m3d.Manifold.cube([x1 - x0, y1 - y0, z1 - z0]).translate([x0, y0, z0])
+        self.solids.append(box)
+        self._merged = None
 
     def add_prism_8(self, b0, b1, b2, b3, t0, t1, t2, t3):
         """通用六面体（底面 b0..b3 逆时针从上往下看，顶面 t0..t3 对应）"""
-        self.add_quad(b0, b3, b2, b1)  # bottom
-        self.add_quad(t0, t1, t2, t3)  # top
-        self.add_quad(b0, b1, t1, t0)  # side 0-1
-        self.add_quad(b1, b2, t2, t1)  # side 1-2
-        self.add_quad(b2, b3, t3, t2)  # side 2-3
-        self.add_quad(b3, b0, t0, t3)  # side 3-0
+        tris = []
+        def q(a, b, c, d):
+            tris.append((a, b, c))
+            tris.append((a, c, d))
+        q(b0, b3, b2, b1)  # bottom
+        q(t0, t1, t2, t3)  # top
+        q(b0, b1, t1, t0)  # side 0-1
+        q(b1, b2, t2, t1)  # side 1-2
+        q(b2, b3, t3, t2)  # side 2-3
+        q(b3, b0, t0, t3)  # side 3-0
+        self._add_tris_solid(tris)
 
     def add_ring_z(self, cx, cy, z0, z1, r_in, r_out, segs=48):
         """沿 Z 轴的空心圆柱/环（外径 r_out，内径 r_in）"""
-        for i in range(segs):
-            a0 = 2.0 * math.pi * i / segs
-            a1 = 2.0 * math.pi * (i + 1) / segs
-            c0, s0 = math.cos(a0), math.sin(a0)
-            c1, s1 = math.cos(a1), math.sin(a1)
-            ob0 = (cx + r_out * c0, cy + r_out * s0, z0)
-            ob1 = (cx + r_out * c1, cy + r_out * s1, z0)
-            ot0 = (cx + r_out * c0, cy + r_out * s0, z1)
-            ot1 = (cx + r_out * c1, cy + r_out * s1, z1)
-            ib0 = (cx + r_in * c0, cy + r_in * s0, z0)
-            ib1 = (cx + r_in * c1, cy + r_in * s1, z0)
-            it0 = (cx + r_in * c0, cy + r_in * s0, z1)
-            it1 = (cx + r_in * c1, cy + r_in * s1, z1)
-            self.add_quad(ob0, ob1, ot1, ot0)  # outer
-            self.add_quad(ib1, ib0, it0, it1)  # inner
-            self.add_quad(it0, ot0, ot1, it1)  # top
-            self.add_quad(ob0, ib0, ib1, ob1)  # bottom
+        h = z1 - z0
+        if h <= 0 or r_out <= r_in:
+            return
+        outer = m3d.Manifold.cylinder(h, r_out, r_out, segs)
+        inner = m3d.Manifold.cylinder(h + 2.0, r_in, r_in, segs).translate([0.0, 0.0, -1.0])
+        ring = (outer - inner).translate([cx, cy, z0])
+        self.solids.append(ring)
+        self._merged = None
 
     def add_cyl_z(self, cx, cy, z0, z1, r, segs=32):
         """沿 Z 轴的实心圆柱"""
-        bc = (cx, cy, z0)
-        tc = (cx, cy, z1)
-        for i in range(segs):
-            a0 = 2.0 * math.pi * i / segs
-            a1 = 2.0 * math.pi * (i + 1) / segs
-            b0 = (cx + r * math.cos(a0), cy + r * math.sin(a0), z0)
-            b1 = (cx + r * math.cos(a1), cy + r * math.sin(a1), z0)
-            t0 = (cx + r * math.cos(a0), cy + r * math.sin(a0), z1)
-            t1 = (cx + r * math.cos(a1), cy + r * math.sin(a1), z1)
-            self.add_quad(b0, b1, t1, t0)  # side
-            self.add_tri(tc, t0, t1)       # top
-            self.add_tri(bc, b1, b0)       # bottom
+        h = z1 - z0
+        if h <= 0 or r <= 0:
+            return
+        cyl = m3d.Manifold.cylinder(h, r, r, segs).translate([cx, cy, z0])
+        self.solids.append(cyl)
+        self._merged = None
 
     def add_d_ring_z(self, cx, cy, z0, z1, r_out, r_in, d_flat, segs=48):
         """沿 Z 轴的外圆内 D 型孔轴套（内孔在 +X 侧按 x <= d_flat 平切）"""
-        for i in range(segs):
-            a0 = 2.0 * math.pi * i / segs
-            a1 = 2.0 * math.pi * (i + 1) / segs
-            c0, s0 = math.cos(a0), math.sin(a0)
-            c1, s1 = math.cos(a1), math.sin(a1)
-            ox0, oy0 = cx + r_out * c0, cy + r_out * s0
-            ox1, oy1 = cx + r_out * c1, cy + r_out * s1
-            ix0, iy0 = cx + min(r_in * c0, d_flat), cy + r_in * s0
-            ix1, iy1 = cx + min(r_in * c1, d_flat), cy + r_in * s1
-            ob0 = (ox0, oy0, z0); ob1 = (ox1, oy1, z0)
-            ot0 = (ox0, oy0, z1); ot1 = (ox1, oy1, z1)
-            ib0 = (ix0, iy0, z0); ib1 = (ix1, iy1, z0)
-            it0 = (ix0, iy0, z1); it1 = (ix1, iy1, z1)
-            self.add_quad(ob0, ob1, ot1, ot0)  # outer
-            self.add_quad(ib1, ib0, it0, it1)  # inner
-            self.add_quad(it0, ot0, ot1, it1)  # top
-            self.add_quad(ob0, ib0, ib1, ob1)  # bottom
+        h = z1 - z0
+        if h <= 0 or r_out <= r_in:
+            return
+        outer = m3d.Manifold.cylinder(h, r_out, r_out, segs)
+        hole_cyl = m3d.Manifold.cylinder(h + 2.0, r_in, r_in, segs).translate([0.0, 0.0, -1.0])
+        flat_box = m3d.Manifold.cube([r_in + d_flat, 2.0 * r_in + 2.0, h + 2.0]).translate([-r_in, -r_in - 1.0, -1.0])
+        d_hole = hole_cyl ^ flat_box
+        ring = (outer - d_hole).translate([cx, cy, z0])
+        self.solids.append(ring)
+        self._merged = None
 
     def add_wall_with_cutouts_x(self, x0, x1, y_min, y_max, z_min, z_max, cutouts):
-        """
-        沿 X 方向有一定厚度 (x0..x1) 的侧墙，在 (y, z) 平面上挖出矩形开孔。
-        cutouts: list of (cy0, cy1, cz0, cz1)
-        """
-        ys = sorted(set([y_min, y_max] + [v for c in cutouts for v in (c[0], c[1]) if y_min < v < y_max]))
-        zs = sorted(set([z_min, z_max] + [v for c in cutouts for v in (c[2], c[3]) if z_min < v < z_max]))
-        for iy in range(len(ys) - 1):
-            ya, yb = ys[iy], ys[iy + 1]
-            ym = 0.5 * (ya + yb)
-            for iz in range(len(zs) - 1):
-                za, zb = zs[iz], zs[iz + 1]
-                zm = 0.5 * (za + zb)
-                in_cut = any(c[0] <= ym <= c[1] and c[2] <= zm <= c[3] for c in cutouts)
-                if not in_cut:
-                    self.add_box(x0, ya, za, x1, yb, zb)
+        """沿 X 方向有一定厚度 (x0..x1) 的侧墙，用精确布尔减法在 (y, z) 平面挖出矩形开孔"""
+        wall = m3d.Manifold.cube([x1 - x0, y_max - y_min, z_max - z_min]).translate([x0, y_min, z_min])
+        for cy0, cy1, cz0, cz1 in cutouts:
+            cut = m3d.Manifold.cube([x1 - x0 + 2.0, cy1 - cy0, cz1 - cz0]).translate([x0 - 1.0, cy0, cz0])
+            wall = wall - cut
+        self.solids.append(wall)
+        self._merged = None
 
     def add_plate_with_cutouts_z(self, z0, z1, x_min, x_max, y_min, y_max, cutouts):
-        """在水平板 (z0..z1) 上挖出矩形开孔 cutouts: list of (cx0, cx1, cy0, cy1)"""
-        xs = sorted(set([x_min, x_max] + [v for c in cutouts for v in (c[0], c[1]) if x_min < v < x_max]))
-        ys = sorted(set([y_min, y_max] + [v for c in cutouts for v in (c[2], c[3]) if y_min < v < y_max]))
-        for ix in range(len(xs) - 1):
-            xa, xb = xs[ix], xs[ix + 1]
-            xm = 0.5 * (xa + xb)
-            for iy in range(len(ys) - 1):
-                ya, yb = ys[iy], ys[iy + 1]
-                ym = 0.5 * (ya + yb)
-                in_cut = any(c[0] <= xm <= c[1] and c[2] <= ym <= c[3] for c in cutouts)
-                if not in_cut:
-                    self.add_box(xa, ya, z0, xb, yb, z1)
+        """在水平板 (z0..z1) 上用精确布尔减法挖出矩形开孔"""
+        plate = m3d.Manifold.cube([x_max - x_min, y_max - y_min, z1 - z0]).translate([x_min, y_min, z0])
+        for cx0, cx1, cy0, cy1 in cutouts:
+            cut = m3d.Manifold.cube([cx1 - cx0, cy1 - cy0, z1 - z0 + 2.0]).translate([cx0, cy0, z0 - 1.0])
+            plate = plate - cut
+        self.solids.append(plate)
+        self._merged = None
+
+    def _get_merged(self):
+        if self._merged is None:
+            self._merged = m3d.Manifold.batch_boolean(self.solids, m3d.OpType.Add)
+        return self._merged
+
+    @property
+    def tris(self):
+        return self._get_merged().to_mesh().tri_verts
 
     def save_stl(self, path):
+        merged = self._get_merged()
+        mesh = merged.to_mesh()
+        verts = mesh.vert_properties
+        tri_verts = mesh.tri_verts
         with open(path, "wb") as f:
-            header = b"MiniBot Wall-E 15deg Case - Generated by Antigravity".ljust(80, b"\0")[:80]
+            header = b"MiniBot Wall-E 15deg Case - Watertight Manifold STL".ljust(80, b"\0")[:80]
             f.write(header)
-            f.write(struct.pack("<I", len(self.tris)))
-            for a, b, c in self.tris:
-                ux, uy, uz = b[0] - a[0], b[1] - a[1], b[2] - a[2]
-                vx, vy, vz = c[0] - a[0], c[1] - a[1], c[2] - a[2]
+            f.write(struct.pack("<I", len(tri_verts)))
+            for i0, i1, i2 in tri_verts:
+                a = verts[i0]; b = verts[i1]; c = verts[i2]
+                ux, uy, uz = float(b[0] - a[0]), float(b[1] - a[1]), float(b[2] - a[2])
+                vx, vy, vz = float(c[0] - a[0]), float(c[1] - a[1]), float(c[2] - a[2])
                 nx = uy * vz - uz * vy
                 ny = uz * vx - ux * vz
                 nz = ux * vy - uy * vx
@@ -195,15 +205,13 @@ class Mesh:
                 else:
                     nx, ny, nz = 0.0, 0.0, 1.0
                 f.write(struct.pack("<12fH", nx, ny, nz,
-                                    a[0], a[1], a[2],
-                                    b[0], b[1], b[2],
-                                    c[0], c[1], c[2], 0))
+                                    float(a[0]), float(a[1]), float(a[2]),
+                                    float(b[0]), float(b[1]), float(b[2]),
+                                    float(c[0]), float(c[1]), float(c[2]), 0))
 
     def bbox(self):
-        xs = [p[0] for t in self.tris for p in t]
-        ys = [p[1] for t in self.tris for p in t]
-        zs = [p[2] for t in self.tris for p in t]
-        return (min(xs), max(xs), min(ys), max(ys), min(zs), max(zs))
+        b = self._get_merged().bounding_box()
+        return (b[0], b[3], b[1], b[4], b[2], b[5])
 
 
 # ==================== Part 1: 下底盘 ====================
@@ -274,15 +282,55 @@ def build_chassis():
     m.add_box(14.0, SPK_Y - 14.2, WALL, 15.3, SPK_Y + 14.2, 13.0)
     m.add_box(-15.3, SPK_Y + 14.0, WALL, 15.3, SPK_Y + 15.5, 13.0)
 
-    # 8. 4 颗 PCB M3 支撑柱 (孔距 71x63mm, 顶面 Z=24.0mm)
+    # 8. 4 颗 PCB M3 支撑柱 (孔距 71x63mm, 顶面 Z=21.0mm，根部深入底板 0.5mm 扎实融合)
     for sx in (-PCB_HOLE_X, PCB_HOLE_X):
         for sy in (-PCB_HOLE_Y, PCB_HOLE_Y):
-            m.add_ring_z(sx, sy, WALL, PCB_Z, 1.45, 3.4, segs=24)
+            m.add_ring_z(sx, sy, WALL - 0.5, PCB_Z, 1.45, 3.4, segs=24)
 
-    # 9. 四角合盖定位止口/螺丝耳 (Z=28..34mm)
+    # 9. 四角合盖定位止口/螺丝耳 (外径 3.8mm 深入两面侧壁 0.3mm，避免相切坏边)
     for sx in (-ix + 3.5, ix - 3.5):
         for sy in (-iy + 3.5, iy - 3.5):
-            m.add_ring_z(sx, sy, CHASSIS_H - 7.0, CHASSIS_H, 1.45, 3.5, segs=20)
+            m.add_ring_z(sx, sy, CHASSIS_H - 7.0, CHASSIS_H, 1.45, 3.8, segs=20)
+
+    # 10. 左右侧壁一体履带安装凸台与小轮滑动轴柱（省去独立垫圈/轴套，只需 2 次免费券共 4 件即可打完全套！）
+    # - 大轮处 (Y=N20_Y, Z=N20_Z): Ø10mm 垫高凸台伸出外壁 2.2mm，中心 Ø6.2mm 通孔避让 N20 轴与卡盘轴套
+    # - 小轮处 (Y=SMALL_Y, Z=SMALL_Z): Ø10mm×2.2mm 底座法兰 + Ø5.6mm×4.0mm 滑动轴颈 + Ø3.4mm M3 贯穿螺丝孔
+    for side in (-1, 1):
+        # X 方向圆柱：用 Z 轴圆柱绕 Y 轴旋转 90° 后平移
+        def cyl_x(x_start, length, r, y, z, segs=32):
+            c = m3d.Manifold.cylinder(length, r, r, segs).rotate([0.0, 90.0, 0.0])
+            return c.translate([x_start, y, z])
+
+        if side == -1:
+            # 左侧 (-X 方向伸出)
+            big_boss = cyl_x(-ox - 2.2, 2.7, 5.0, N20_Y, N20_Z) - cyl_x(-ox - 3.0, 6.0, 3.1, N20_Y, N20_Z)
+            small_base = cyl_x(-ox - 2.2, 2.7, 5.0, SMALL_Y, SMALL_Z)
+            small_neck = cyl_x(-ox - 6.2, 4.2, 2.8, SMALL_Y, SMALL_Z)
+            small_hole = cyl_x(-ox - 7.0, 10.0, 1.7, SMALL_Y, SMALL_Z)
+            small_post = (small_base + small_neck) - small_hole
+        else:
+            # 右侧 (+X 方向伸出)
+            big_boss = cyl_x(ox - 0.5, 2.7, 5.0, N20_Y, N20_Z) - cyl_x(ox - 3.0, 6.0, 3.1, N20_Y, N20_Z)
+            small_base = cyl_x(ox - 0.5, 2.7, 5.0, SMALL_Y, SMALL_Z)
+            small_neck = cyl_x(ox + 2.0, 4.2, 2.8, SMALL_Y, SMALL_Z)
+            small_hole = cyl_x(ox - 3.0, 10.0, 1.7, SMALL_Y, SMALL_Z)
+            small_post = (small_base + small_neck) - small_hole
+
+        m.solids.append(big_boss)
+        m.solids.append(small_post)
+
+    # 再用贯穿孔确保大轮/小轮通孔在合并后 100% 畅通无遮挡
+    merged = m._get_merged()
+    big_through = m3d.Manifold.cylinder(OUTER_W + 10.0, 3.1, 3.1, 32).rotate([0.0, 90.0, 0.0]).translate([-ox - 5.0, N20_Y, N20_Z])
+    small_through = m3d.Manifold.cylinder(OUTER_W + 20.0, 1.7, 1.7, 32).rotate([0.0, 90.0, 0.0]).translate([-ox - 10.0, SMALL_Y, SMALL_Z])
+    # 只打通左右侧壁区域，避免误切中间内腔结构（此处中间本就空置，仅限定侧壁区间更严谨）
+    cut_mask = (
+        m3d.Manifold.cube([12.0, OUTER_L, CHASSIS_H]).translate([-ox - 8.0, -oy, 0.0]) +
+        m3d.Manifold.cube([12.0, OUTER_L, CHASSIS_H]).translate([ix - 1.0, -oy, 0.0])
+    )
+    merged = merged - ((big_through + small_through) ^ cut_mask)
+    m.solids = [merged]
+    m._merged = merged
 
     return m
 
@@ -293,75 +341,86 @@ def build_top_shell():
     ox, oy = OUTER_W / 2.0, OUTER_L / 2.0
     ix, iy = INNER_W / 2.0, INNER_L / 2.0
     H = TOP_H
-    dx_tilt = H * math.tan(math.radians(TILT_DEG))  # 44 * tan(15°) ≈ 11.79mm
-
-    # 顶部前后边界（正面 -Y 向后收 11.79mm，形成 15° 仰角脸）
-    top_oy_front = -oy + dx_tilt
-    top_iy_front = -iy + dx_tilt
-
-    # 1. 后墙 (+Y 垂直)
-    m.add_box(-ox, iy, 0.0, ox, oy, H)
-
-    # 2. 左右梯形侧墙（前边向后倾 15°）
-    for side in (-1, 1):
-        xa = -ox if side == -1 else ix
-        xb = -ix if side == -1 else ox
-        # 底面 (-oy .. iy) 到顶面 (top_oy_front .. iy)
-        m.add_prism_8(
-            (xa, -oy, 0.0), (xb, -oy, 0.0), (xb, iy, 0.0), (xa, iy, 0.0),
-            (xa, top_oy_front, H), (xb, top_oy_front, H), (xb, iy, H), (xa, iy, H)
-        )
-
-    # 3. 15° 仰角正面脸（带 OLED 视窗 + OV2640 Ø17mm 镜头方框开口）
-    # 参数化 (x, s) 其中 s ∈ [0, H] 沿高度，y_outer(s) = -oy + s*tan(15°), y_inner(s) = y_outer(s) + WALL/cos(15°)
     tan_t = math.tan(math.radians(TILT_DEG))
+    dx_tilt = H * tan_t
     y_thick = WALL / math.cos(math.radians(TILT_DEG))
 
-    # 开孔列表: (x0, x1, z0, z1)
-    # 下巴居中: OV2640 镜头 (Ø16.8mm 方形开孔 16.8x16.8mm, 居中于 X=0, Z=11.6)
-    # 上方居中: 2.42 寸 OLED 大屏 (外形 71x43.5mm, 可视视窗 56.0x28.0mm, 居中于 X=0, Z=37.0)
-    front_cuts = [
-        (-8.4, 8.4, 3.2, 20.0),        # 下巴居中 OV2640 镜头孔 (16.8x16.8mm)
-        (-28.0, 28.0, 23.0, 51.0),     # 上方居中 2.42 寸 OLED 大视窗 (56x28mm)
-    ]
-    xs = sorted(set([-ix, ix] + [v for c in front_cuts for v in (c[0], c[1])]))
-    zs = sorted(set([0.0, H] + [v for c in front_cuts for v in (c[2], c[3])]))
-    for i in range(len(xs) - 1):
-        xa, xb = xs[i], xs[i + 1]
-        xm = 0.5 * (xa + xb)
-        for j in range(len(zs) - 1):
-            za, zb = zs[j], zs[j + 1]
-            zm = 0.5 * (za + zb)
-            if any(c[0] <= xm <= c[1] and c[2] <= zm <= c[3] for c in front_cuts):
-                continue
-            yoa = -oy + za * tan_t; yia = yoa + y_thick
-            yob = -oy + zb * tan_t; yib = yob + y_thick
-            m.add_prism_8(
-                (xa, yoa, za), (xb, yoa, za), (xb, yia, za), (xa, yia, za),
-                (xa, yob, zb), (xb, yob, zb), (xb, yib, zb), (xa, yib, zb)
-            )
+    # 顶部前后边界（正面 -Y 向后收 dx_tilt，形成 15° 仰角脸）
+    top_oy_front = -oy + dx_tilt
 
-    # 瓦力风正面装饰帽檐（顶部向前伸出 4mm 遮阳檐）
-    m.add_box(-ox, top_oy_front - 4.0, H - 2.4, ox, top_oy_front, H)
+    # 1. 用单一完整梯形棱柱做外壳，减去单一完整内腔（彻底避免 21 块斜棱柱共面拼接产生的浮点折痕/反向面）
+    outer_prism = _tris_to_manifold(_prism_8_tris(
+        (-ox, -oy, 0.0), (ox, -oy, 0.0), (ox, oy, 0.0), (-ox, oy, 0.0),
+        (-ox, top_oy_front, H), (ox, top_oy_front, H), (ox, oy, H), (-ox, oy, H),
+    ))
+    # 内腔向下多伸 2mm 确保底面完全打通无共面残留
+    h_in = H - WALL
+    inner_prism = _tris_to_manifold(_prism_8_tris(
+        (-ix, -oy + y_thick - 2.0 * tan_t, -2.0), (ix, -oy + y_thick - 2.0 * tan_t, -2.0),
+        (ix, iy, -2.0), (-ix, iy, -2.0),
+        (-ix, -oy + y_thick + h_in * tan_t, h_in), (ix, -oy + y_thick + h_in * tan_t, h_in),
+        (ix, iy, h_in), (-ix, iy, h_in),
+    ))
+    shell = outer_prism - inner_prism
 
-    # 4. 顶板 (Z = H-WALL .. H)，中心留 18x14mm 穿线孔给 ES7210 排线
+    # 2. 精确布尔挖出正面开孔与顶部穿线孔
+    # 下巴居中 OV2640 镜头孔 (16.8x16.8mm, X:-8.4..8.4, Z:3.2..20.0)
+    cam_cut = m3d.Manifold.cube([16.8, 30.0, 16.8]).translate([-8.4, -oy - 5.0, 3.2])
+    # 上方居中 2.42 寸 OLED 视窗 (56.0x28.0mm, X:-28..28, Z:23.0..51.0)
+    oled_cut = m3d.Manifold.cube([56.0, 35.0, 28.0]).translate([-28.0, -oy - 5.0, 23.0])
+    # 顶部 ES7210 排线穿线孔 (18x14mm)
     roof_cy = 0.5 * (top_oy_front + oy)
-    wire_cuts = [(-9.0, 9.0, roof_cy - 7.0, roof_cy + 7.0)]
-    m.add_plate_with_cutouts_z(H - WALL, H, -ox, ox, top_oy_front, oy, wire_cuts)
+    wire_cut = m3d.Manifold.cube([18.0, 14.0, WALL + 4.0]).translate([-9.0, roof_cy - 7.0, H - WALL - 2.0])
 
-    # 5. 顶部 ES7210 四麦灯环固定座（Ø55.8mm 圆形围框，高 3.5mm，完全不遮挡麦克风和 24 颗灯）
-    m.add_ring_z(0.0, roof_cy, H, H + 3.5, MIC_DIA / 2.0, MIC_DIA / 2.0 + 2.4, segs=64)
+    shell = shell - cam_cut - oled_cut - wire_cut
+    m.solids.append(shell)
 
-    # 6. 下沿合盖止口唇边（插入下底盘内腔 2.5mm，避开四角螺丝耳及左右两侧 U 型接口/开关槽）
-    m.add_box(-33.5, iy - 2.0, -2.5, 33.5, iy - 0.4, 0.0)           # 后侧止口
-    m.add_box(-ix + 0.4, -30.5, -2.5, -ix + 2.0, 6.5, 0.0)          # 左侧止口（避开 ESP32 USB）
-    m.add_box(ix - 2.0, -30.5, -2.5, ix - 0.4, -19.5, 0.0)          # 右前止口（避开 Type-C）
-    m.add_box(ix - 2.0, -3.5, -2.5, ix - 0.4, 11.0, 0.0)            # 右中止口（避开 Type-C 与 SW1）
+    # 3. 瓦力风正面装饰帽檐（顶部向前伸出 4mm 遮阳檐，后端深入前墙 1.5mm 扎实融合）
+    m.add_box(-ox, top_oy_front - 4.0, H - 2.4, ox, top_oy_front + 1.5, H)
+
+    # 4. 顶部 ES7210 四麦灯环固定座（Ø55.8mm 圆形围框，根部深入顶板 0.5mm 扎实融合）
+    m.add_ring_z(0.0, roof_cy, H - 0.5, H + 3.5, MIC_DIA / 2.0, MIC_DIA / 2.0 + 2.4, segs=64)
+
+    # 5. 下沿合盖止口唇边（Z=-2.5..0.0 插入下底盘内腔留 0.4mm 间隙；Z=-0.2..2.0 与上盖侧壁融合成一体）
+    m.add_box(-33.5, iy - 2.0, -2.5, 33.5, iy - 0.4, 0.0)
+    m.add_box(-33.5, iy - 2.0, -0.2, 33.5, iy + 1.0, 2.0)
+    m.add_box(-ix + 0.4, -30.5, -2.5, -ix + 2.0, 6.5, 0.0)
+    m.add_box(-ix - 1.0, -30.5, -0.2, -ix + 2.0, 6.5, 2.0)
+    m.add_box(ix - 2.0, -30.5, -2.5, ix - 0.4, -19.5, 0.0)
+    m.add_box(ix - 2.0, -30.5, -0.2, ix + 1.0, -19.5, 2.0)
+    m.add_box(ix - 2.0, -3.5, -2.5, ix - 0.4, 11.0, 0.0)
+    m.add_box(ix - 2.0, -3.5, -0.2, ix + 1.0, 11.0, 2.0)
 
     return m
 
 
-# ==================== Part 3: 指尖陀螺履带转接套件 (方案 A，左右全套免支撑) ====================
+# ==================== Part 3: 指尖陀螺履带转接套件 (方案 A，免支撑) ====================
+def build_wheel_hub():
+    """单个 N20 D型轴 -> 大链轮 5 销转接卡盘 (嘉立创单件下单用，数量选 2)"""
+    m = Mesh()
+    m.add_d_ring_z(0.0, 0.0, 0.0, 2.6, r_out=11.4, r_in=1.65, d_flat=1.15, segs=48)
+    m.add_d_ring_z(0.0, 0.0, 2.5, 7.6, r_out=2.8, r_in=1.65, d_flat=1.15, segs=48)
+    for k in range(5):
+        ang = 2.0 * math.pi * k / 5.0
+        m.add_cyl_z(8.9 * math.cos(ang), 8.9 * math.sin(ang), 2.5, 5.8, r=1.6, segs=24)
+    return m
+
+
+def build_wheel_big_spacer():
+    """单个大轮内侧隔套垫圈 (嘉立创单件下单用，数量选 2)"""
+    m = Mesh()
+    m.add_ring_z(0.0, 0.0, 0.0, 2.5, r_in=3.2, r_out=5.0, segs=32)
+    return m
+
+
+def build_wheel_small_bushing():
+    """单个小轮 M3 滑动轴套 (嘉立创单件下单用，数量选 2)"""
+    m = Mesh()
+    m.add_ring_z(0.0, 0.0, 0.0, 2.5, r_in=1.7, r_out=5.0, segs=32)
+    m.add_ring_z(0.0, 0.0, 2.4, 6.5, r_in=1.7, r_out=2.8, segs=32)
+    return m
+
+
 def build_wheel_kit():
     """
     一次打印左右全套 6 个零件（全部底面平放 Z=0，免支撑）：
@@ -651,6 +710,16 @@ def main():
     kit_path = os.path.join(HERE, "minibot_wheel_kit.stl")
     kit.save_stl(kit_path)
     print(f"Generated {kit_path}: {len(kit.tris)} tris, bbox={tuple(round(v,2) for v in kit.bbox())}")
+
+    for fname, builder in [
+        ("wheel_1_hub_dshaft.stl", build_wheel_hub),
+        ("wheel_2_big_spacer.stl", build_wheel_big_spacer),
+        ("wheel_3_small_bushing.stl", build_wheel_small_bushing),
+    ]:
+        part = builder()
+        p_path = os.path.join(HERE, fname)
+        part.save_stl(p_path)
+        print(f"Generated {p_path}: {len(part.tris)} tris, bbox={tuple(round(v,2) for v in part.bbox())}")
 
     scad_path = os.path.join(HERE, "minibot_case.scad")
     with open(scad_path, "w", encoding="utf-8") as f:
