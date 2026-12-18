@@ -108,7 +108,7 @@
 
 // ---------------- 网页控制面板 ----------------
 #define MINIBOT_HOSTNAME         "minibot"
-#define MINIBOT_WEB_PORT         80
-#define MINIBOT_STREAM_PORT      81
+#define MINIBOT_WEB_PORT         18080
+#define MINIBOT_STREAM_PORT      18081
 
 #endif  // _BOARD_CONFIG_H_

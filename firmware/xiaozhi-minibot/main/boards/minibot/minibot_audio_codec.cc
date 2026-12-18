@@ -62,12 +62,12 @@ MinibotAudioCodec::MinibotAudioCodec(i2c_master_bus_handle_t i2c_bus) : i2c_bus_
     output_sample_rate_ = AUDIO_OUTPUT_SAMPLE_RATE;
     output_volume_ = SPK_DEFAULT_VOLUME;
 
-    xiaozhi_rx_stream_ = xStreamBufferCreate(16 * 1024, sizeof(int16_t));
+    xiaozhi_rx_stream_ = xStreamBufferCreate(4 * 1024, sizeof(int16_t));
     sound_ev_q_ = xQueueCreate(4, sizeof(MinibotSoundEvent));
     rec_done_ = xSemaphoreCreateBinary();
     rec_mutex_ = xSemaphoreCreateMutex();
     fx_q_ = xQueueCreate(32, sizeof(FxJob));
-    fx_stream_ = xStreamBufferCreate(16 * 1024, sizeof(int16_t));
+    fx_stream_ = xStreamBufferCreate(4 * 1024, sizeof(int16_t));
 
     InitSpeakerI2s();
     InitMicTdmI2s();

@@ -85,9 +85,14 @@ bool MinibotWebServer::Start() {
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
     cfg.server_port = MINIBOT_WEB_PORT;
     cfg.ctrl_port = 32774;
+    cfg.core_id = 1;
+    cfg.task_priority = 4;
     cfg.max_uri_handlers = 10;
-    cfg.stack_size = 8192;
+    cfg.max_open_sockets = 4;
+    cfg.stack_size = 6144;
     cfg.lru_purge_enable = true;
+    cfg.send_wait_timeout = 5;
+    cfg.recv_wait_timeout = 5;
 
     if (httpd_start(&http_main_, &cfg) != ESP_OK) {
         ESP_LOGW(TAG, "Failed to start HTTP control server on port %d", MINIBOT_WEB_PORT);
@@ -98,6 +103,7 @@ bool MinibotWebServer::Start() {
     const httpd_uri_t uris[] = {
         {.uri = "/",          .method = HTTP_GET,  .handler = IndexHandler,   .user_ctx = this},
         {.uri = "/cmd",       .method = HTTP_GET,  .handler = CmdHandler,     .user_ctx = this},
+        {.uri = "/cmd",       .method = HTTP_POST, .handler = CmdHandler,     .user_ctx = this},
         {.uri = "/status",    .method = HTTP_GET,  .handler = StatusHandler,  .user_ctx = this},
         {.uri = "/capture",   .method = HTTP_GET,  .handler = CaptureHandler, .user_ctx = this},
         {.uri = "/audio.wav", .method = HTTP_GET,  .handler = WavHandler,     .user_ctx = this},
@@ -110,8 +116,13 @@ bool MinibotWebServer::Start() {
     httpd_config_t scfg = HTTPD_DEFAULT_CONFIG();
     scfg.server_port = MINIBOT_STREAM_PORT;
     scfg.ctrl_port = 32775;
-    scfg.stack_size = 6144;
+    scfg.core_id = 1;
+    scfg.task_priority = 3;
+    scfg.max_open_sockets = 2;
+    scfg.stack_size = 4096;
     scfg.lru_purge_enable = true;
+    scfg.send_wait_timeout = 5;
+    scfg.recv_wait_timeout = 5;
     if (httpd_start(&http_stream_, &scfg) == ESP_OK) {
         httpd_uri_t s = {
             .uri = "/stream",
@@ -392,10 +403,15 @@ esp_err_t MinibotWebServer::StreamHandler(httpd_req_t* req) {
 
     char part[128];
     std::vector<uint8_t> jpg;
+    jpg.reserve(24 * 1024);
     esp_err_t r = ESP_OK;
+    uint32_t frame_cnt = 0;
+    ESP_LOGI(TAG, "Stream start (free_int=%u)",
+             static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)));
     while (self->stream_enabled_.load()) {
-        if (!self->ctx_->camera->CaptureJpeg(jpg)) {
-            vTaskDelay(pdMS_TO_TICKS(15));
+        if (!self->ctx_->camera->CaptureJpeg(jpg) || jpg.size() < 128 ||
+            jpg[0] != 0xFF || jpg[1] != 0xD8) {
+            vTaskDelay(pdMS_TO_TICKS(30));
             continue;
         }
         if (!self->stream_enabled_.load()) {
@@ -410,16 +426,36 @@ esp_err_t MinibotWebServer::StreamHandler(httpd_req_t* req) {
         }
         r = httpd_resp_send_chunk(req, part, hl);
         if (r == ESP_OK) {
-            r = httpd_resp_send_chunk(req, reinterpret_cast<const char*>(jpg.data()), jpg.size());
+            const char* p = reinterpret_cast<const char*>(jpg.data());
+            size_t rem = jpg.size();
+            while (rem > 0 && self->stream_enabled_.load()) {
+                size_t n = rem > 2048 ? 2048 : rem;
+                r = httpd_resp_send_chunk(req, p, n);
+                if (r != ESP_OK) {
+                    break;
+                }
+                p += n;
+                rem -= n;
+                vTaskDelay(1);
+            }
         }
         if (r != ESP_OK) {
+            ESP_LOGW(TAG, "Stream send failed at frame #%u (err=0x%x)",
+                     static_cast<unsigned>(frame_cnt), r);
             break;
         }
-        vTaskDelay(pdMS_TO_TICKS(20));
+        frame_cnt++;
+        if (frame_cnt % 10 == 0) {
+            ESP_LOGI(TAG, "Stream frame #%u (%u B, free_int=%u)",
+                     static_cast<unsigned>(frame_cnt), static_cast<unsigned>(jpg.size()),
+                     static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)));
+        }
+        vTaskDelay(pdMS_TO_TICKS(50));
     }
     if (r == ESP_OK) {
         httpd_resp_send_chunk(req, nullptr, 0);
     }
     self->stream_enabled_.store(false);
+    ESP_LOGI(TAG, "Stream stop after %u frames", static_cast<unsigned>(frame_cnt));
     return ESP_OK;
 }

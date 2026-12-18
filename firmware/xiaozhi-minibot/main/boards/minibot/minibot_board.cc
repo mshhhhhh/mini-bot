@@ -13,10 +13,13 @@
 #include <cJSON.h>
 #include <driver/i2c_master.h>
 #include <esp_adc/adc_oneshot.h>
+#include <esp_event.h>
 #include <esp_lcd_panel_io.h>
 #include <esp_lcd_panel_ops.h>
 #include <esp_lcd_panel_vendor.h>
 #include <esp_log.h>
+#include <esp_netif.h>
+#include <esp_netif_ip_addr.h>
 #include <esp_random.h>
 #include <esp_timer.h>
 #include <fcntl.h>
@@ -344,19 +347,46 @@ private:
                 auto& wifi = WifiManager::GetInstance();
                 if (wifi.IsConnected()) {
                     std::string url = "http://" + wifi.GetIpAddress();
+                    if (MINIBOT_WEB_PORT != 80) {
+                        url += ":" + std::to_string(MINIBOT_WEB_PORT);
+                    }
                     cJSON_AddStringToObject(root, "web_panel_url", url.c_str());
                 }
                 return root;
             });
     }
 
+    static void OnGotIp6(void* arg, esp_event_base_t event_base, int32_t event_id, void* event_data) {
+        (void)arg;
+        (void)event_base;
+        (void)event_id;
+        auto* event = static_cast<ip_event_got_ip6_t*>(event_data);
+        esp_ip6_addr_type_t type = esp_netif_ip6_get_addr_type(&event->ip6_info.ip);
+        if (type == ESP_IP6_ADDR_IS_GLOBAL) {
+            ESP_LOGI(TAG, "Got GLOBAL IPv6: " IPV6STR " -> http://[" IPV6STR "]:%d",
+                     IPV62STR(event->ip6_info.ip), IPV62STR(event->ip6_info.ip), MINIBOT_WEB_PORT);
+        } else {
+            ESP_LOGI(TAG, "Got IPv6 (type=%d): " IPV6STR,
+                     static_cast<int>(type), IPV62STR(event->ip6_info.ip));
+        }
+    }
+
     void OnMinibotNetworkEvent(NetworkEvent event, const std::string& data) {
         (void)data;
         switch (event) {
             case NetworkEvent::Connected: {
+                static bool ip6_handler_registered = false;
+                if (!ip6_handler_registered) {
+                    esp_event_handler_register(IP_EVENT, IP_EVENT_GOT_IP6, &MinibotBoard::OnGotIp6, this);
+                    ip6_handler_registered = true;
+                }
+                if (esp_netif_t* netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF")) {
+                    esp_err_t err = esp_netif_create_ip6_linklocal(netif);
+                    ESP_LOGI(TAG, "IPv6 link-local init: %s", esp_err_to_name(err));
+                }
                 std::string ip = WifiManager::GetInstance().GetIpAddress();
                 if (!ip.empty()) {
-                    ESP_LOGI(TAG, "MiniBot Web Panel ready: http://%s", ip.c_str());
+                    ESP_LOGI(TAG, "MiniBot Web Panel ready: http://%s:%d", ip.c_str(), MINIBOT_WEB_PORT);
                     if (eye_display_ != nullptr) {
                         eye_display_->ShowText(ip.c_str(), 8000);
                     }
@@ -680,6 +710,12 @@ public:
 
     Camera* GetCamera() override {
         return (camera_ && camera_->IsReady()) ? camera_.get() : nullptr;
+    }
+
+    void SetPowerSaveLevel(PowerSaveLevel level) override {
+        (void)level;
+        // 保持 Wi-Fi 高性能模式（关闭 Modem 省电），确保局域网/IPv6 网页低延迟响应
+        WifiBoard::SetPowerSaveLevel(PowerSaveLevel::PERFORMANCE);
     }
 
     void SetNetworkEventCallback(NetworkEventCallback callback) override {

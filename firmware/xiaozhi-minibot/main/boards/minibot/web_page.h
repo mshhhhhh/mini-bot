@@ -1,6 +1,11 @@
 #ifndef MINIBOT_WEB_PAGE_H_
 #define MINIBOT_WEB_PAGE_H_
 
+#include "config.h"
+
+#define MINIBOT_WEB_STR_IMPL_(x) #x
+#define MINIBOT_WEB_STR_(x) MINIBOT_WEB_STR_IMPL_(x)
+
 // 手机/电脑浏览器控制面板（完整保留原 MiniBot 功能 + 新增小智 AI 语音对话联动按钮与状态显示）
 static const char MINIBOT_INDEX_HTML[] = R"HTML(<!DOCTYPE html>
 <html lang="zh"><head><meta charset="utf-8">
@@ -77,7 +82,8 @@ function toggleCam(){
  const img=$('cam'),tip=$('camTip'),btn=$('camBtn');
  if(camOn){
   tip.style.display='none';img.style.display='block';
-  img.src=location.protocol+'//'+location.hostname+':81/stream?t='+Date.now();
+  const host=location.hostname.includes(':')&&!location.hostname.startsWith('[')?'['+location.hostname+']':location.hostname;
+  img.src=location.protocol+'//'+host+':)HTML" MINIBOT_WEB_STR_(MINIBOT_STREAM_PORT) R"HTML(/stream?t='+Date.now();
   btn.textContent='⏹ 关闭视频';btn.className='r';
  }else{
   img.removeAttribute('src');img.style.display='none';
