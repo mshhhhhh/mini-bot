@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 860" width="1320" height="860">
+  <defs>
+    <style>
+      .bg { fill: #0e131b; }
+      .panel { fill: #151c27; stroke: #283548; stroke-width: 1.5; rx: 10; }
+      .title { fill: #f4f7fb; font-family: "Microsoft YaHei", "Segoe UI", sans-serif; font-size: 20px; font-weight: bold; }
+      .subtitle { fill: #9bb0c9; font-family: "Microsoft YaHei", "Segoe UI", sans-serif; font-size: 13px; }
+      .ptitle { fill: #f2b47e; font-family: "Microsoft YaHei", "Segoe UI", sans-serif; font-size: 15px; font-weight: bold; }
+      .rod-main { stroke: #e07b3c; stroke-width: 4.2; stroke-linecap: round; fill: none; }
+      .rod-back { stroke: #8c4d27; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 5,3; fill: none; }
+      .rod-sub { stroke: #f2c16b; stroke-width: 2.4; stroke-linecap: round; fill: none; }
+      .pcb-fill { fill: rgba(46, 160, 67, 0.22); stroke: #3fb950; stroke-width: 1.6; }
+      .comp-oled { fill: rgba(56, 139, 253, 0.20); stroke: #58a6ff; stroke-width: 1.3; }
+      .comp-bat { fill: rgba(248, 81, 73, 0.20); stroke: #f85149; stroke-width: 1.4; }
+      .comp-spk { fill: rgba(210, 153, 34, 0.22); stroke: #d29922; stroke-width: 1.4; }
+      .comp-n20 { fill: rgba(163, 113, 247, 0.22); stroke: #bc8cff; stroke-width: 1.4; }
+      .solder { fill: #e6edf3; stroke: #3b4450; stroke-width: 1.0; }
+      .nut { fill: #e3b341; stroke: #7d5b10; stroke-width: 1.3; }
+      .brass { fill: #d4a438; stroke: #7d5b10; stroke-width: 1.4; }
+      .insul { fill: #ff7b72; stroke: #a12c26; stroke-width: 1.0; }
+      .screw { fill: #8b949e; stroke: #30363d; stroke-width: 1.2; }
+      .tag-r { fill: #ff9c59; font-family: "Consolas", "Microsoft YaHei", monospace; font-size: 12px; font-weight: bold; }
+      .tag-s { fill: #ffd77a; font-family: "Consolas", "Microsoft YaHei", monospace; font-size: 11px; font-weight: bold; }
+      .txt { fill: #d0dbe8; font-family: "Microsoft YaHei", "Segoe UI", sans-serif; font-size: 11.5px; }
+      .dim { fill: #76c7ff; font-family: "Consolas", "Microsoft YaHei", monospace; font-size: 11px; }
+      .leader { stroke: #6a829e; stroke-width: 1; stroke-dasharray: 2,2; fill: none; }
+    </style>
+  </defs>
+  <rect class="bg" x="0" y="0" width="1320" height="860"/>
+  <text class="title" x="28" y="36">MiniBot 纯直切铜棒焊接框架图（共 39 根铜棒 | 含 PCB 连接大样与底框排布）</text>
+  <text class="subtitle" x="28" y="58">橙粗线 = Ø2.0mm 主承重直铜棒（R1~R8，23根） | 金细线 = Ø1.5mm 功能辅杆（S1~S7，16根） | 金圆点 = 焊死的 M3 黄铜螺母</text>
+  <rect class="panel" x="25" y="76" width="760" height="760"/>
+  <text class="ptitle" x="42" y="104">① 3D 铜棒焊接框架总装图（标注各编号与单根厘米长度）</text>
+  <rect class="panel" x="805" y="76" width="490" height="360"/>
+  <text class="ptitle" x="822" y="104">② PCB 与铜棒底框连接节点大样（四角 M3 铜柱法）</text>
+  <rect class="panel" x="805" y="454" width="490" height="382"/>
+  <text class="ptitle" x="822" y="482">③ 底层铜棒排布俯视图（Z = 0，直接对齐 PCB 四角孔）</text>
+  <line class="rod-back" x1="337.4" y1="756.2" x2="665.0" y2="680.0"/>
+  <line class="rod-back" x1="337.4" y1="756.2" x2="145.0" y2="650.0"/>
+  <line class="rod-back" x1="337.4" y1="756.2" x2="337.4" y2="400.3"/>
+  <line class="rod-back" x1="337.4" y1="626.0" x2="665.0" y2="549.8"/>
+  <line class="rod-back" x1="337.4" y1="626.0" x2="145.0" y2="519.8"/>
+  <line class="rod-back" x1="161.4" y1="659.1" x2="489.0" y2="582.9"/>
+  <line class="rod-back" x1="238.7" y1="701.7" x2="566.3" y2="625.5"/>
+  <line class="rod-back" x1="321.0" y1="747.1" x2="648.6" y2="670.9"/>
+  <line class="rod-back" x1="274.1" y1="721.3" x2="601.7" y2="645.0"/>
+  <line stroke="#d4a438" stroke-width="4.5" x1="186.8" y1="653.2" x2="186.8" y2="557.7"/>
+  <circle class="nut" cx="186.8" cy="653.2" r="4.5"/>
+  <line stroke="#d4a438" stroke-width="4.5" x1="346.3" y1="741.2" x2="346.3" y2="645.7"/>
+  <circle class="nut" cx="346.3" cy="741.2" r="4.5"/>
+  <line stroke="#d4a438" stroke-width="4.5" x1="463.7" y1="588.8" x2="463.7" y2="493.3"/>
+  <circle class="nut" cx="463.7" cy="588.8" r="4.5"/>
+  <line stroke="#d4a438" stroke-width="4.5" x1="623.2" y1="676.8" x2="623.2" y2="581.3"/>
+  <circle class="nut" cx="623.2" cy="676.8" r="4.5"/>
+  <polygon class="pcb-fill" points="164.3,556.0 468.5,485.2 645.7,583.0 341.5,653.8"/>
+  <text class="txt" x="377.4" y="586.3" fill="#56d364">MiniBot PCB (Z=2.2cm)</text>
+  <line class="rod-main" x1="145.0" y1="650.0" x2="472.6" y2="573.8"/>
+  <line class="rod-main" x1="472.6" y1="573.8" x2="665.0" y2="680.0"/>
+  <line class="rod-main" x1="145.0" y1="519.8" x2="472.6" y2="443.5"/>
+  <line class="rod-main" x1="472.6" y1="443.5" x2="665.0" y2="549.8"/>
+  <line class="rod-main" x1="180.4" y1="313.6" x2="508.0" y2="237.4"/>
+  <line class="rod-main" x1="337.4" y1="400.3" x2="665.0" y2="324.0"/>
+  <line class="rod-main" x1="508.0" y1="237.4" x2="665.0" y2="324.0"/>
+  <line class="rod-main" x1="180.4" y1="313.6" x2="337.4" y2="400.3"/>
+  <line class="rod-main" x1="665.0" y1="680.0" x2="665.0" y2="324.0"/>
+  <line class="rod-main" x1="145.0" y1="650.0" x2="145.0" y2="519.8"/>
+  <line class="rod-main" x1="472.6" y1="573.8" x2="472.6" y2="443.5"/>
+  <line class="rod-main" x1="145.0" y1="519.8" x2="180.4" y2="313.6"/>
+  <line class="rod-main" x1="472.6" y1="443.5" x2="508.0" y2="237.4"/>
+  <line class="rod-main" x1="472.6" y1="501.3" x2="665.0" y2="672.6"/>
+  <line class="rod-sub" x1="180.4" y1="313.6" x2="160.2" y2="302.4"/>
+  <line class="rod-sub" x1="508.0" y1="237.4" x2="487.8" y2="226.2"/>
+  <line class="rod-sub" x1="160.2" y1="302.4" x2="487.8" y2="226.2"/>
+  <line class="rod-sub" x1="160.7" y1="428.6" x2="488.2" y2="352.3"/>
+  <line class="rod-sub" x1="178.4" y1="325.5" x2="506.0" y2="249.3"/>
+  <polygon class="comp-oled" points="188.0,422.2 460.9,358.7 478.7,255.6 205.7,319.1"/>
+  <line class="rod-sub" x1="153.2" y1="472.2" x2="283.8" y2="441.8"/>
+  <line class="rod-sub" x1="350.1" y1="426.4" x2="480.7" y2="396.0"/>
+  <polyline class="rod-sub" points="350.1,426.4 350.5,417.9 348.5,410.5 344.5,404.8 338.5,401.0 331.1,399.5 322.7,400.4 314.0,403.5 305.4,408.8 297.6,415.7 291.1,423.9 286.4,432.8 283.8,441.8 283.4,450.3 285.3,457.6 289.4,463.4 295.4,467.1 302.8,468.6 311.1,467.8 319.9,464.6 328.5,459.4 336.3,452.5 342.8,444.2 347.5,435.4 350.1,426.4"/>
+  <polyline class="rod-sub" points="531.9,284.7 542.6,291.9 549.6,299.6 552.7,307.7 552.0,315.8 547.2,323.8 538.7,331.3 526.7,338.2 511.5,344.3 493.6,349.3 473.6,353.1 452.0,355.6 429.5,356.7 406.9,356.4 384.7,354.7 363.6,351.7 344.4,347.4 327.5,341.9 313.5,335.5 302.9,328.4 295.9,320.6 292.7,312.6 293.5,304.4 298.2,296.5 306.7,288.9 318.7,282.0 333.9,276.0 351.8,271.0 371.9,267.2 393.4,264.7 415.9,263.5 438.6,263.8 460.8,265.5 481.8,268.6 501.1,272.9 518.0,278.3 531.9,284.7"/>
+  <line class="rod-sub" x1="292.8" y1="307.3" x2="180.4" y2="313.6"/>
+  <line class="rod-sub" x1="468.5" y1="266.4" x2="508.0" y2="237.4"/>
+  <line class="rod-sub" x1="377.0" y1="353.8" x2="337.4" y2="400.3"/>
+  <line class="rod-sub" x1="552.7" y1="312.9" x2="665.0" y2="324.0"/>
+  <circle class="solder" cx="546.0" cy="566.6" r="5.5"/>
+  <circle class="nut" cx="623.0" cy="635.1" r="6.2"/>
+  <circle class="solder" cx="145.0" cy="650.0" r="4.0"/>
+  <circle class="solder" cx="472.6" cy="573.8" r="4.0"/>
+  <circle class="solder" cx="665.0" cy="680.0" r="4.0"/>
+  <circle class="solder" cx="145.0" cy="519.8" r="4.0"/>
+  <circle class="solder" cx="472.6" cy="443.5" r="4.0"/>
+  <circle class="solder" cx="665.0" cy="549.8" r="4.0"/>
+  <circle class="solder" cx="180.4" cy="313.6" r="4.0"/>
+  <circle class="solder" cx="508.0" cy="237.4" r="4.0"/>
+  <circle class="solder" cx="665.0" cy="324.0" r="4.0"/>
+  <circle class="solder" cx="337.4" cy="400.3" r="4.0"/>
+  <line class="leader" x1="308.8" y1="611.9" x2="213.8" y2="666.9"/>
+  <text class="tag-r" x="135.8" y="670.9">R1 底前梁 8.4cm</text>
+  <line class="leader" x1="568.8" y1="626.9" x2="643.8" y2="668.9"/>
+  <text class="tag-r" x="647.8" y="672.9">R2 底纵梁 7.6cm</text>
+  <line class="leader" x1="665.0" y1="480.3" x2="720.0" y2="480.3"/>
+  <text class="tag-r" x="724.0" y="484.3">R4 后立柱 8.2cm</text>
+  <line class="leader" x1="145.0" y1="584.9" x2="35.0" y2="589.9"/>
+  <text class="tag-r" x="-43.0" y="593.9">R5 前下柱 3.0cm</text>
+  <line class="leader" x1="165.4" y1="400.8" x2="47.4" y2="390.8"/>
+  <text class="tag-r" x="-63.1" y="394.8">R6 前斜柱 5.4cm(15°)</text>
+  <line class="leader" x1="594.1" y1="284.9" x2="656.1" y2="268.9"/>
+  <text class="tag-r" x="660.1" y="272.9">R3 顶纵梁 6.2cm</text>
+  <line class="leader" x1="623.0" y1="635.1" x2="708.0" y2="653.1"/>
+  <text class="tag-r" x="712.0" y="657.1">R8 履带斜撑 7.8cm (焊M3螺母)</text>
+  <line class="leader" x1="324.0" y1="264.3" x2="214.0" y2="219.3"/>
+  <text class="tag-s" x="45.0" y="223.3">S4b 帽檐 8.4cm + S4a 0.8cm×2</text>
+  <line class="leader" x1="493.6" y1="349.3" x2="538.6" y2="304.3"/>
+  <text class="tag-s" x="542.6" y="308.3">S5a Ø5.6cm麦阵环(展开18cm) + S5b 2.5cm×4</text>
+  <line class="leader" x1="439.7" y1="264.7" x2="304.7" y2="234.7"/>
+  <text class="tag-s" x="194.2" y="238.7">S1 OLED屏轨 8.4cm×2</text>
+  <line class="leader" x1="316.9" y1="434.1" x2="171.9" y2="456.1"/>
+  <text class="tag-s" x="15.9" y="460.1">S3 镜头环(6cm) + S2 3.4cm×2</text>
+  <text class="txt" x="45" y="814">注：左侧结构与右侧完全对称；右侧腰框(Z=3.0cm)刚好在 Type-C 与电源开关上方，接口全敞开不遮挡。</text>
+  <rect x="850" y="346" width="400" height="16" rx="8" fill="#e07b3c" stroke="#8c451c" stroke-width="1.5"/>
+  <text class="tag-r" x="858" y="382">R7 底层横梁 Ø2.0mm（位于 Y = ±31.5mm）</text>
+  <rect class="nut" x="1028.0" y="324" width="44" height="22" rx="2"/>
+  <polygon class="solder" points="1016.0,346 1028.0,346 1028.0,334"/>
+  <polygon class="solder" points="1084.0,346 1072.0,346 1072.0,334"/>
+  <line class="leader" x1="1074.0" y1="336" x2="1135.0" y2="336"/>
+  <text class="txt" x="1140.0" y="340">M3 黄铜螺母（细铜丝缠绕满焊）</text>
+  <rect class="brass" x="1034.0" y="210" width="32" height="114" rx="2"/>
+  <rect class="screw" x="1041.0" y="324" width="18" height="22"/>
+  <line class="leader" x1="1068.0" y1="268" x2="1135.0" y2="268"/>
+  <text class="txt" x="1140.0" y="264">M3 × 20mm 单头/双通铜柱</text>
+  <text class="dim" x="1140.0" y="282">将 PCB 精准架高至 Z = 2.2cm</text>
+  <rect class="insul" x="1026.0" y="201" width="48" height="9" rx="1"/>
+  <line class="leader" x1="1024.0" y1="205" x2="960.0" y2="225"/>
+  <text class="txt" x="830" y="229">M3 尼龙绝缘垫片</text>
+  <text class="dim" x="830" y="246">(PCB背面贴绝缘胶带)</text>
+  <rect class="pcb-fill" x="865" y="182" width="370" height="19" rx="2"/>
+  <text class="txt" x="875" y="196" fill="#56d364">MiniBot 主板 PCB (78×70mm, 四角 Ø3.2mm 孔)</text>
+  <rect class="screw" x="1033.0" y="164" width="34" height="18" rx="3"/>
+  <rect class="screw" x="1041.0" y="182" width="18" height="32"/>
+  <line class="leader" x1="1069.0" y1="173" x2="1135.0" y2="155"/>
+  <text class="txt" x="1140.0" y="159">顶部 M3×6 螺丝锁紧</text>
+  <text class="dim" x="830" y="138">优点：PCB 变身刚性中层“腰骨”，可随时拧螺丝拆装维修！</text>
+  <rect class="comp-spk" x="1005.2" y="538.0" width="89.6" height="89.6" rx="3"/>
+  <text class="txt" x="1024.0" y="586.8">GS28喇叭</text>
+  <rect class="comp-n20" x="918.8" y="602.0" width="76.8" height="38.4" rx="2"/>
+  <text class="txt" x="932.8" y="625.0">N20电机</text>
+  <rect class="comp-n20" x="1104.4" y="602.0" width="76.8" height="38.4" rx="2"/>
+  <text class="txt" x="1118.4" y="625.0">N20电机</text>
+  <rect class="comp-bat" x="946.0" y="694.8" width="208.0" height="57.6" rx="8"/>
+  <text class="txt" x="1002.0" y="727.6">18650 电池 (Ø18×65)</text>
+  <rect class="rod-main" x="915.6" y="528.4" width="268.8" height="243.2" rx="2"/>
+  <line class="rod-main" x1="915.6" y1="549.2" x2="1184.4" y2="549.2"/>
+  <line class="rod-main" x1="915.6" y1="646.8" x2="1184.4" y2="646.8"/>
+  <line class="rod-main" x1="915.6" y1="750.8" x2="1184.4" y2="750.8"/>
+  <line class="rod-sub" x1="1003.6" y1="528.4" x2="1003.6" y2="646.8"/>
+  <line class="rod-sub" x1="1096.4" y1="528.4" x2="1096.4" y2="646.8"/>
+  <line class="rod-sub" x1="915.6" y1="691.6" x2="1184.4" y2="691.6"/>
+  <circle class="nut" cx="936.4" cy="549.2" r="5.5"/>
+  <circle class="nut" cx="936.4" cy="750.8" r="5.5"/>
+  <circle class="nut" cx="1163.6" cy="549.2" r="5.5"/>
+  <circle class="nut" cx="1163.6" cy="750.8" r="5.5"/>
+  <text class="dim" x="1008.0" y="509.2">▲ 车头 (-Y) R1=8.4cm</text>
+  <text class="tag-r" x="1197.2" y="553.2">R7 (Y=-3.15)</text>
+  <text class="tag-r" x="1197.2" y="650.8">R7 (Y=-0.1)</text>
+  <text class="tag-s" x="1197.2" y="695.6">S7 (Y=+1.3)</text>
+  <text class="tag-r" x="1197.2" y="754.8">R7 (Y=+3.15)</text>
+  <text class="tag-s" x="704.4" y="573.2">S6 3.7cm×2</text>
+  <text class="dim" x="828" y="818">4颗金色圆点 = 焊在前后两根 R7 上的 M3 黄铜螺母（孔距严格 7.1×6.3cm 对齐主板）</text>
+</svg>

@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 900" width="1280" height="900">
+  <defs>
+    <style>
+      .bg { fill: #0f141c; }
+      .panel { fill: #151c27; stroke: #273345; stroke-width: 1.5; rx: 10; }
+      .title { fill: #f4f7fb; font-family: "Microsoft YaHei", "Segoe UI", sans-serif; font-size: 20px; font-weight: bold; }
+      .subtitle { fill: #9fb0c7; font-family: "Microsoft YaHei", "Segoe UI", sans-serif; font-size: 13px; }
+      .view-title { fill: #f0b37e; font-family: "Microsoft YaHei", "Segoe UI", sans-serif; font-size: 15px; font-weight: bold; }
+      .label { fill: #cbd6e6; font-family: "Microsoft YaHei", "Segoe UI", sans-serif; font-size: 11px; }
+      .dim { fill: #76c7ff; font-family: "Consolas", "Microsoft YaHei", monospace; font-size: 11px; }
+      .dim-line { stroke: #4fa3e0; stroke-width: 1; stroke-dasharray: 3,2; }
+      .wire-main { stroke: #d97a43; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+      .wire-sub { stroke: #f2b06b; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+      .wire-back { stroke: #8c4f2b; stroke-width: 2.0; stroke-linecap: round; stroke-linejoin: round; fill: none; stroke-dasharray: 4,3; }
+      .comp-pcb { fill: rgba(46, 160, 67, 0.20); stroke: #3fb950; stroke-width: 1.4; }
+      .comp-oled { fill: rgba(56, 139, 253, 0.22); stroke: #58a6ff; stroke-width: 1.4; }
+      .comp-cam { fill: rgba(163, 113, 247, 0.25); stroke: #bc8cff; stroke-width: 1.4; }
+      .comp-bat { fill: rgba(248, 81, 73, 0.20); stroke: #f85149; stroke-width: 1.4; }
+      .comp-motor { fill: rgba(210, 153, 34, 0.22); stroke: #d29922; stroke-width: 1.4; }
+      .comp-track { fill: rgba(139, 148, 158, 0.16); stroke: #8b949e; stroke-width: 1.6; stroke-dasharray: 5,3; }
+      .comp-mic { fill: rgba(57, 211, 83, 0.14); stroke: #56d364; stroke-width: 1.3; stroke-dasharray: 4,2; }
+      .solder { fill: #e6edf3; stroke: #484f58; stroke-width: 0.9; }
+      .nut { fill: #e3b341; stroke: #8c6614; stroke-width: 1.2; }
+      .ground { stroke: #3d4d63; stroke-width: 1.5; stroke-dasharray: 6,4; }
+    </style>
+  </defs>
+  <rect class="bg" x="0" y="0" width="1280" height="900"/>
+  <text class="title" x="30" y="38">MiniBot 铜丝焊接外壳（Freeform Copper Wireframe）设计蓝图</text>
+  <text class="subtitle" x="30" y="60">主体外轮廓 86 × 78 × 84 mm | 主骨架 Ø2.0mm 硬紫铜丝（橙粗线）| 造型与托架 Ø1.5mm（浅金细线）| 银点 = 缠绕满锡焊点 | 单位：mm</text>
+  <line class="wire-main" x1="860" y1="30" x2="886" y2="30"/><text class="label" x="894" y="34">Ø2.0mm 主骨架</text>
+  <line class="wire-sub" x1="995" y1="30" x2="1021" y2="30"/><text class="label" x="1029" y="34">Ø1.5mm 造型/托架</text>
+  <circle class="solder" cx="1150" cy="30" r="3.5"/><text class="label" x="1160" y="34">焊点</text>
+  <circle class="nut" cx="1205" cy="30" r="4.2"/><text class="label" x="1215" y="34">焊M3铜螺母</text>
+  <rect class="panel" x="25" y="78" width="595" height="390"/>
+  <text class="view-title" x="41" y="106">① 正视图（车头方向，看 15° 仰角脸 + OLED + OV2640）</text>
+  <rect class="panel" x="640" y="78" width="615" height="390"/>
+  <text class="view-title" x="656" y="106">② 右侧视图（+X 方向，看 15° 仰角 + 履带几何 + 内部堆叠）</text>
+  <rect class="panel" x="25" y="488" width="595" height="390"/>
+  <text class="view-title" x="41" y="516">③ 俯视图（+Z 方向，看 Ø56mm 麦阵托环 + PCB 孔位）</text>
+  <rect class="panel" x="640" y="488" width="615" height="390"/>
+  <text class="view-title" x="656" y="516">④ 3D 等轴测铜丝骨架透视图（防滚架整体结构）</text>
+  <line class="ground" x1="88.0" y1="431.5" x2="556.0" y2="431.5"/>
+  <text class="label" x="504.0" y="426.5">桌面 (离地6.5)</text>
+  <rect class="comp-track" x="155.5" y="329.5" width="27.0" height="102.0" rx="4"/>
+  <rect class="comp-track" x="461.5" y="329.5" width="27.0" height="102.0" rx="4"/>
+  <text class="label" x="145.0" y="406.0">左履带</text>
+  <text class="label" x="466.0" y="406.0">右履带</text>
+  <rect class="comp-motor" x="280.0" y="370.0" width="84.0" height="39.0" rx="2"/>
+  <text class="label" x="298.0" y="394.0">GS28喇叭</text>
+  <rect class="comp-pcb" x="205.0" y="341.2" width="234.0" height="4.8"/>
+  <text class="label" x="460.0" y="337.0">PCB(Z=22)</text>
+  <rect class="comp-oled" x="215.5" y="175.0" width="213.0" height="78.0" rx="3"/>
+  <text class="label" x="276.0" y="219.0">2.42寸 OLED 表情屏</text>
+  <circle class="comp-cam" cx="322.0" cy="286.0" r="24.0"/>
+  <text class="label" x="350.0" y="290.0">OV2640 镜头</text>
+  <rect class="comp-mic" x="239.5" y="154.0" width="165.0" height="9.0" rx="1"/>
+  <text class="label" x="274.0" y="148.0">ES7210 四麦灯环 (Ø55)</text>
+  <line class="wire-main" x1="196.0" y1="412.0" x2="448.0" y2="412.0"/>
+  <line class="wire-main" x1="196.0" y1="322.0" x2="448.0" y2="322.0"/>
+  <line class="wire-main" x1="196.0" y1="166.0" x2="448.0" y2="166.0"/>
+  <line class="wire-main" x1="196.0" y1="412.0" x2="196.0" y2="166.0"/>
+  <line class="wire-main" x1="448.0" y1="412.0" x2="448.0" y2="166.0"/>
+  <line class="wire-sub" x1="196.0" y1="253.0" x2="448.0" y2="253.0"/>
+  <line class="wire-sub" x1="196.0" y1="175.0" x2="448.0" y2="175.0"/>
+  <line class="wire-sub" x1="196.0" y1="286.0" x2="296.5" y2="286.0"/>
+  <line class="wire-sub" x1="347.5" y1="286.0" x2="448.0" y2="286.0"/>
+  <line class="wire-sub" x1="196.0" y1="173.5" x2="448.0" y2="173.5"/>
+  <line class="wire-sub" x1="238.0" y1="160.0" x2="406.0" y2="160.0"/>
+  <circle class="wire-sub" cx="322.0" cy="286.0" r="25.5"/>
+  <circle class="solder" cx="196.0" cy="412.0" r="3.2"/>
+  <circle class="solder" cx="448.0" cy="412.0" r="3.2"/>
+  <circle class="solder" cx="196.0" cy="322.0" r="3.2"/>
+  <circle class="solder" cx="448.0" cy="322.0" r="3.2"/>
+  <circle class="solder" cx="196.0" cy="166.0" r="3.2"/>
+  <circle class="solder" cx="448.0" cy="166.0" r="3.2"/>
+  <circle class="solder" cx="196.0" cy="253.0" r="3.2"/>
+  <circle class="solder" cx="448.0" cy="253.0" r="3.2"/>
+  <circle class="solder" cx="196.0" cy="175.0" r="3.2"/>
+  <circle class="solder" cx="448.0" cy="175.0" r="3.2"/>
+  <circle class="solder" cx="196.0" cy="286.0" r="3.2"/>
+  <circle class="solder" cx="448.0" cy="286.0" r="3.2"/>
+  <line class="dim-line" x1="196.0" y1="451.0" x2="448.0" y2="451.0"/>
+  <text class="dim" x="276.0" y="465.0">骨架中心宽 84 (外86)</text>
+  <line class="ground" x1="759.0" y1="431.5" x2="1140.0" y2="431.5"/>
+  <text class="label" x="759.0" y="425.5">← 车头 (-Y)</text>
+  <text class="label" x="1084.0" y="425.5">车尾 (+Y) →</text>
+  <circle class="comp-bat" cx="1014.0" cy="382.0" r="27.0"/>
+  <text class="label" x="998.0" y="386.0">18650</text>
+  <rect class="comp-motor" x="840.0" y="370.0" width="84.0" height="39.0" rx="2"/>
+  <text class="label" x="852.0" y="393.0">喇叭</text>
+  <rect class="comp-pcb" x="840.0" y="341.2" width="210.0" height="4.8"/>
+  <text class="label" x="1056.0" y="337.0">PCB+Type-C/开关(全敞开)</text>
+  <circle class="comp-track" cx="918.0" cy="379.0" r="49.5"/>
+  <circle class="comp-track" cx="1009.2" cy="397.0" r="31.5"/>
+  <line class="comp-track" x1="918.0" y1="428.5" x2="1009.2" y2="428.5"/>
+  <line class="comp-track" x1="927.0" y1="330.4" x2="1015.2" y2="366.1"/>
+  <rect class="comp-mic" x="883.4" y="154.0" width="165.0" height="9.0" rx="1"/>
+  <line class="wire-main" x1="831.0" y1="412.0" x2="1059.0" y2="412.0"/>
+  <line class="wire-main" x1="831.0" y1="322.0" x2="1059.0" y2="322.0"/>
+  <line class="wire-main" x1="872.8" y1="166.0" x2="1059.0" y2="166.0"/>
+  <line class="wire-main" x1="1059.0" y1="412.0" x2="1059.0" y2="166.0"/>
+  <line class="wire-main" x1="831.0" y1="412.0" x2="831.0" y2="322.0"/>
+  <line class="wire-main" x1="831.0" y1="322.0" x2="872.8" y2="166.0"/>
+  <line class="wire-main" x1="831.0" y1="364.0" x2="918.0" y2="379.0"/>
+  <line class="wire-main" x1="918.0" y1="379.0" x2="1009.2" y2="397.0"/>
+  <line class="wire-main" x1="1009.2" y1="397.0" x2="1059.0" y2="412.0"/>
+  <line class="wire-sub" x1="872.8" y1="166.0" x2="854.8" y2="166.0"/>
+  <text class="label" x="816.8" y="160.0">帽檐+6</text>
+  <circle class="solder" cx="918.0" cy="379.0" r="4.5"/>
+  <circle class="nut" cx="1009.2" cy="397.0" r="5.0"/>
+  <text class="dim" x="862.0" y="363.0">N20大轮(-9,11)</text>
+  <text class="dim" x="1021.2" y="385.0">焊M3螺母(+21.4,5)</text>
+  <text class="dim" x="954.0" y="358.0">中心距31.0</text>
+  <line class="dim-line" x1="831.0" y1="322.0" x2="831.0" y2="166.0"/>
+  <text class="dim" x="829.0" y="190.0">15° 仰角</text>
+  <line class="dim-line" x1="1095.0" y1="412.0" x2="1095.0" y2="166.0"/>
+  <text class="dim" x="1101.0" y="367.0">腰高 30</text>
+  <text class="dim" x="1101.0" y="244.0">总高 82</text>
+  <rect class="comp-pcb" x="197.2" y="578.0" width="249.6" height="224.0" rx="8"/>
+  <rect class="wire-back" x="187.6" y="568.4" width="268.8" height="243.2" rx="3"/>
+  <rect class="wire-main" x="187.6" y="613.0" width="268.8" height="198.6" rx="3"/>
+  <polyline class="wire-sub" points="187.6,613.0 187.6,593.8 456.4,593.8 456.4,613.0"/>
+  <line class="wire-main" x1="187.6" y1="568.4" x2="187.6" y2="613.0"/>
+  <line class="wire-main" x1="456.4" y1="568.4" x2="456.4" y2="613.0"/>
+  <circle class="comp-mic" cx="322.0" cy="712.3" r="88.0"/>
+  <circle class="wire-sub" cx="322.0" cy="712.3" r="89.6"/>
+  <line class="wire-sub" x1="249.9" y1="659.0" x2="187.6" y2="613.0"/>
+  <line class="wire-sub" x1="394.1" y1="659.0" x2="456.4" y2="613.0"/>
+  <line class="wire-sub" x1="249.9" y1="765.5" x2="187.6" y2="811.6"/>
+  <line class="wire-sub" x1="394.1" y1="765.5" x2="456.4" y2="811.6"/>
+  <circle class="nut" cx="208.4" cy="589.2" r="4.5"/>
+  <circle class="nut" cx="208.4" cy="790.8" r="4.5"/>
+  <circle class="nut" cx="435.6" cy="589.2" r="4.5"/>
+  <circle class="nut" cx="435.6" cy="790.8" r="4.5"/>
+  <text class="label" x="277.0" y="536.4">▲ 车头正前方 (-Y)</text>
+  <text class="label" x="270.0" y="716.3">ES7210 Ø56 铜环</text>
+  <text class="dim" x="278.0" y="732.3">135° 朝向正前方</text>
+  <text class="dim" x="475.6" y="642.0">右侧全敞开:</text>
+  <text class="label" x="475.6" y="670.8">Type-C + 电源开关</text>
+  <text class="dim" x="-10.8" y="642.0">左侧全敞开:</text>
+  <text class="label" x="-10.8" y="670.8">ESP32 USB口</text>
+  <line class="wire-back" x1="912.0" y1="829.6" x2="1096.6" y2="783.0"/>
+  <line class="wire-back" x1="912.0" y1="829.6" x2="799.4" y2="767.0"/>
+  <line class="wire-back" x1="912.0" y1="829.6" x2="912.0" y2="628.1"/>
+  <line class="wire-back" x1="912.0" y1="755.9" x2="1096.6" y2="709.2"/>
+  <line class="wire-back" x1="912.0" y1="755.9" x2="799.4" y2="693.3"/>
+  <line class="wire-back" x1="814.2" y1="775.3" x2="998.8" y2="728.6"/>
+  <line class="wire-back" x1="854.2" y1="797.5" x2="1038.8" y2="750.9"/>
+  <line class="wire-back" x1="901.7" y1="823.8" x2="1086.2" y2="777.2"/>
+  <polygon class="comp-pcb" points="810.5,713.8 981.8,670.5 1085.5,728.1 914.2,771.4"/>
+  <line class="wire-main" x1="799.4" y1="767.0" x2="984.0" y2="720.4"/>
+  <line class="wire-main" x1="984.0" y1="720.4" x2="1096.6" y2="783.0"/>
+  <line class="wire-main" x1="799.4" y1="693.3" x2="984.0" y2="646.7"/>
+  <line class="wire-main" x1="984.0" y1="646.7" x2="1096.6" y2="709.2"/>
+  <line class="wire-main" x1="820.1" y1="577.0" x2="1004.6" y2="530.4"/>
+  <line class="wire-main" x1="1004.6" y1="530.4" x2="1096.6" y2="581.5"/>
+  <line class="wire-main" x1="1096.6" y1="581.5" x2="912.0" y2="628.1"/>
+  <line class="wire-main" x1="912.0" y1="628.1" x2="820.1" y2="577.0"/>
+  <line class="wire-main" x1="799.4" y1="767.0" x2="799.4" y2="693.3"/>
+  <line class="wire-main" x1="799.4" y1="693.3" x2="820.1" y2="577.0"/>
+  <line class="wire-main" x1="984.0" y1="720.4" x2="984.0" y2="646.7"/>
+  <line class="wire-main" x1="984.0" y1="646.7" x2="1004.6" y2="530.4"/>
+  <line class="wire-main" x1="1096.6" y1="783.0" x2="1096.6" y2="581.5"/>
+  <line class="wire-main" x1="984.0" y1="681.1" x2="1026.9" y2="717.3"/>
+  <line class="wire-main" x1="1026.9" y1="717.3" x2="1072.0" y2="757.0"/>
+  <line class="wire-main" x1="1072.0" y1="757.0" x2="1096.6" y2="783.0"/>
+  <line class="wire-sub" x1="820.1" y1="577.0" x2="811.2" y2="572.1"/>
+  <line class="wire-sub" x1="1004.6" y1="530.4" x2="995.7" y2="525.5"/>
+  <line class="wire-sub" x1="811.2" y1="572.1" x2="995.7" y2="525.5"/>
+  <line class="wire-sub" x1="808.5" y1="641.9" x2="993.1" y2="595.3"/>
+  <line class="wire-sub" x1="818.9" y1="583.7" x2="1003.4" y2="537.1"/>
+  <polygon class="comp-oled" points="823.9,638.0 977.7,599.1 988.0,541.0 834.3,579.9"/>
+  <line class="wire-sub" x1="804.2" y1="666.5" x2="877.8" y2="647.9"/>
+  <line class="wire-sub" x1="915.1" y1="638.5" x2="988.7" y2="619.9"/>
+  <polyline class="wire-sub" points="915.1,638.5 915.4,633.7 914.3,629.6 912.0,626.4 908.7,624.4 904.5,623.6 899.8,624.2 894.9,626.0 890.0,629.1 885.6,633.1 882.0,637.8 879.3,642.8 877.8,647.9 877.5,652.7 878.6,656.8 880.9,660.0 884.2,662.0 888.4,662.8 893.1,662.2 898.0,660.3 902.9,657.3 907.3,653.3 910.9,648.6 913.6,643.5 915.1,638.5"/>
+  <polyline class="wire-sub" points="1019.8,558.8 1026.1,563.0 1030.3,567.6 1032.3,572.4 1032.1,577.2 1029.6,582.0 1025.0,586.5 1018.4,590.7 1009.9,594.3 999.8,597.4 988.5,599.7 976.3,601.3 963.5,602.1 950.6,602.0 937.9,601.1 925.8,599.3 914.7,596.8 904.9,593.7 896.8,589.9 890.5,585.6 886.3,581.1 884.3,576.3 884.5,571.4 887.0,566.7 891.6,562.2 898.3,558.0 906.8,554.3 916.8,551.3 928.1,548.9 940.4,547.4 953.1,546.6 966.1,546.7 978.8,547.6 990.9,549.4 1001.9,551.9 1011.7,555.0 1019.8,558.8"/>
+  <line class="wire-sub" x1="884.2" y1="573.1" x2="820.1" y2="577.0"/>
+  <line class="wire-sub" x1="983.1" y1="548.1" x2="1004.6" y2="530.4"/>
+  <line class="wire-sub" x1="933.5" y1="600.5" x2="912.0" y2="628.1"/>
+  <line class="wire-sub" x1="1032.5" y1="575.5" x2="1096.6" y2="581.5"/>
+  <circle class="nut" cx="1072.0" cy="757.0" r="4.8"/>
+  <circle class="solder" cx="799.4" cy="767.0" r="3.2"/>
+  <circle class="solder" cx="984.0" cy="720.4" r="3.2"/>
+  <circle class="solder" cx="1096.6" cy="783.0" r="3.2"/>
+  <circle class="solder" cx="799.4" cy="693.3" r="3.2"/>
+  <circle class="solder" cx="984.0" cy="646.7" r="3.2"/>
+  <circle class="solder" cx="1096.6" cy="709.2" r="3.2"/>
+  <circle class="solder" cx="820.1" cy="577.0" r="3.2"/>
+  <circle class="solder" cx="1004.6" cy="530.4" r="3.2"/>
+  <circle class="solder" cx="1096.6" cy="581.5" r="3.2"/>
+  <circle class="solder" cx="912.0" cy="628.1" r="3.2"/>
+  <text class="label" x="665" y="858">提示：铜丝骨架可先用 1:1 打印的三视图贴在木板上定位点焊，再用 Ø0.8mm 细铜丝缠绕节点满焊加固。</text>
+</svg>

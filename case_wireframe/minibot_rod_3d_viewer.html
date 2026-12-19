@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MiniBot 铜棒焊接外壳 — 交互式 3D 结构浏览器</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0b1017;
+    color: #e6edf3;
+    font-family: "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    user-select: none;
+  }
+  #canvas-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #162030 0%, #0b1017 75%);
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+  canvas:active { cursor: grabbing; }
+
+  .hud-top {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    pointer-events: none;
+  }
+  .hud-top h1 {
+    font-size: 18px;
+    color: #f4f7fb;
+    letter-spacing: 0.4px;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+  }
+  .hud-top p {
+    font-size: 12px;
+    color: #93a7c0;
+    margin-top: 4px;
+  }
+
+  .hud-bottom {
+    position: absolute;
+    bottom: 14px;
+    left: 16px;
+    background: rgba(15, 22, 33, 0.82);
+    border: 1px solid #273549;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: #9fb3cc;
+    backdrop-filter: blur(6px);
+    pointer-events: none;
+  }
+  .hud-bottom b { color: #f2b47e; }
+
+  #tooltip {
+    position: absolute;
+    display: none;
+    pointer-events: none;
+    background: rgba(12, 18, 28, 0.94);
+    border: 1px solid #58a6ff;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    color: #f0f6fc;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+    z-index: 20;
+  }
+
+  #sidebar {
+    width: 318px;
+    background: #111823;
+    border-left: 1px solid #233044;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 14px;
+    gap: 12px;
+  }
+  .card {
+    background: #161f2e;
+    border: 1px solid #253347;
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .card h2 {
+    font-size: 13px;
+    color: #f2b47e;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .btn-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  button {
+    background: #1f2b3d;
+    color: #d6e2f0;
+    border: 1px solid #304159;
+    border-radius: 6px;
+    padding: 6px 4px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  button:hover { background: #2a3a52; border-color: #58a6ff; color: #fff; }
+  button.active { background: #1f4b7a; border-color: #58a6ff; color: #fff; }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #b7c8dd;
+  }
+  .slider-row input[type=range] { flex: 1; accent-color: #e07b3c; }
+
+  .toggle-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 8px;
+    font-size: 12px;
+  }
+  .toggle-list label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    color: #cbd7e6;
+  }
+  .toggle-list input { accent-color: #e07b3c; }
+
+  .rod-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 290px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .rod-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 8px;
+    border-radius: 5px;
+    background: #121a26;
+    border: 1px solid transparent;
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .rod-item:hover, .rod-item.active {
+    background: #1b2c42;
+    border-color: #39d0d8;
+  }
+  .badge {
+    display: inline-block;
+    min-width: 28px;
+    text-align: center;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-family: Consolas, monospace;
+    font-weight: bold;
+    font-size: 11px;
+    margin-right: 6px;
+  }
+  .badge-r { background: rgba(224,123,60,0.22); color: #ff9c59; border: 1px solid rgba(224,123,60,0.5); }
+  .badge-s { background: rgba(242,193,107,0.2); color: #ffd77a; border: 1px solid rgba(242,193,107,0.45); }
+  .rod-len { font-family: Consolas, monospace; color: #76c7ff; white-space: nowrap; }
+
+  .hint {
+    font-size: 11px;
+    color: #8296b0;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+  <div id="canvas-wrap">
+    <canvas id="c"></canvas>
+    <div class="hud-top">
+      <h1>MiniBot 铜棒焊接外壳 — 3D 交互结构模型</h1>
+      <p>纯直切铜棒 39 根（Ø2.0mm 主棒 23 根 + Ø1.5mm 辅杆 16 根）· 尺寸 8.6 × 7.8 × 8.4 cm</p>
+    </div>
+    <div class="hud-bottom">
+      <b>左键拖拽</b> 自由旋转 &nbsp;|&nbsp; <b>滚轮</b> 缩放 &nbsp;|&nbsp; <b>右键拖拽</b> 平移 &nbsp;|&nbsp; <b>悬停/点击右侧编号</b> 高亮对应铜棒
+    </div>
+    <div id="tooltip"></div>
+  </div>
+
+  <div id="sidebar">
+    <div class="card">
+      <h2>视角切换</h2>
+      <div class="btn-grid">
+        <button onclick="setView('iso')">等轴测</button>
+        <button onclick="setView('front')">正视图</button>
+        <button onclick="setView('right')">右侧视图</button>
+        <button onclick="setView('top')">俯视图</button>
+        <button onclick="setView('bottom')">仰视底框</button>
+        <button id="btn-auto" class="active" onclick="toggleAuto()">自动旋转</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>爆炸拆解视图（看清连接关系）</h2>
+      <div class="slider-row">
+        <span>合拢</span>
+        <input id="explode" type="range" min="0" max="100" value="0" />
+        <span>炸开</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>图层显示开关</h2>
+      <div class="toggle-list">
+        <label><input type="checkbox" id="chk-main" checked> Ø2.0 主铜棒</label>
+        <label><input type="checkbox" id="chk-sub" checked> Ø1.5 辅铜棒</label>
+        <label><input type="checkbox" id="chk-pcb" checked> PCB + 铜柱</label>
+        <label><input type="checkbox" id="chk-low" checked> 电池/喇叭/电机</label>
+        <label><input type="checkbox" id="chk-top" checked> 屏/镜头/麦阵</label>
+        <label><input type="checkbox" id="chk-track" checked> 左右履带轮</label>
+        <label><input type="checkbox" id="chk-solder" checked> 焊点与螺母</label>
+        <label><input type="checkbox" id="chk-labels" checked> 编号标签</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>铜棒清单（点击/悬停高亮） <span style="font-size:11px;color:#76c7ff;cursor:pointer;" onclick="clearHighlight()">清除高亮</span></h2>
+      <div class="rod-list" id="rod-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>PCB 连接提示</h2>
+      <div class="hint">
+        • 拖动上方<b>爆炸拆解</b>滑块，可清晰看到底框前后两根 <b>R7 (Y=±3.15cm)</b> 上焊有 <b>4 颗 M3 黄铜螺母</b>。<br>
+        • 拧入 <b>4 根 M3×20 铜柱</b> + 尼龙垫片，即可将 78×70mm 主板架高至 Z=2.2cm 锁死。
+      </div>
+    </div>
+  </div>
+
+<script>
+// ==================== 1. 精确机械尺寸 (单位: mm) ====================
+const W = 84.0, L = 76.0;
+const Z_WAIST = 30.0, Z_TOP = 82.0;
+const Y_TOP_FRONT = -24.0;
+const VISOR_EXT = 8.0;
+const PCB_Z = 22.0, PCB_HX = 35.5, PCB_HY = 31.5;
+const N20_Y = -9.0, N20_Z = 11.0;
+const SMALL_Y = 21.41, SMALL_Z = 5.0;
+const MIC_CY = 7.0, MIC_R = 28.0;
+
+function frontY(z) {
+  return z <= Z_WAIST ? -L / 2 : -L / 2 + (z - Z_WAIST) * (14.0 / 52.0);
+}
+
+// ==================== 2. 铜棒目录数据 ====================
+const ROD_CATALOG = [
+  { id: 'R1', type: 'main', name: '横向主梁', len: '8.4 cm × 6', desc: '底框/腰框/顶框前后横梁' },
+  { id: 'R2', type: 'main', name: '下层纵梁', len: '7.6 cm × 4', desc: '底框/腰框左右纵梁' },
+  { id: 'R3', type: 'main', name: '顶框纵梁', len: '6.2 cm × 2', desc: '顶框左右纵梁' },
+  { id: 'R4', type: 'main', name: '后垂直立柱', len: '8.2 cm × 2', desc: '车尾左右贯通主立柱' },
+  { id: 'R5', type: 'main', name: '前下垂直柱', len: '3.0 cm × 2', desc: '车头下段左右立柱' },
+  { id: 'R6', type: 'main', name: '前上15°斜柱', len: '5.4 cm × 2', desc: '瓦力15°仰角前立柱' },
+  { id: 'R7', type: 'main', name: '底承重横梁', len: '8.4 cm × 3', desc: '前后两根对齐PCB M3孔距' },
+  { id: 'R8', type: 'main', name: '履带侧斜撑', len: '7.8 cm × 2', desc: '直穿大轮(-9,11)与小轮(+21.4,5)' },
+  { id: 'S1', type: 'sub',  name: 'OLED屏卡轨', len: '8.4 cm × 2', desc: '正面上下夹持2.42寸屏' },
+  { id: 'S2', type: 'sub',  name: '镜头左右撑', len: '3.4 cm × 2', desc: '连接前斜柱与中间镜头环' },
+  { id: 'S3', type: 'sub',  name: '镜头保护环', len: '6.0 cm × 1', desc: '弯成Ø1.7cm圆环卡OV2640' },
+  { id: 'S4a',type: 'sub',  name: '帽檐前伸杆', len: '0.8 cm × 2', desc: '顶部遮阳帽檐伸出短杆' },
+  { id: 'S4b',type: 'sub',  name: '帽檐前横杆', len: '8.4 cm × 1', desc: '瓦力遮阳帽檐前缘' },
+  { id: 'S5a',type: 'sub',  name: '麦阵托环',   len: '18.0cm × 1', desc: '弯成Ø5.6cm圆环托ES7210' },
+  { id: 'S5b',type: 'sub',  name: '麦阵放射杆', len: '2.5 cm × 4', desc: '顶框四角连至麦阵圆环' },
+  { id: 'S6', type: 'sub',  name: '喇叭纵托杆', len: '3.7 cm × 2', desc: '底部左右夹持GS28喇叭' },
+  { id: 'S7', type: 'sub',  name: '电池前托杆', len: '8.4 cm × 1', desc: '与后R7共同托住18650电池' },
+];
+
+// 构建所有铜棒 3D 线段
+const RODS = [];
+function addRod(id, type, a, b, labelPos = null) {
+  RODS.push({ id, type, a, b, labelPos });
+}
+
+// R1 (6)
+addRod('R1', 'main', [-W/2, -L/2, 0], [W/2, -L/2, 0], [0, -L/2, 0]);
+addRod('R1', 'main', [-W/2,  L/2, 0], [W/2,  L/2, 0]);
+addRod('R1', 'main', [-W/2, -L/2, Z_WAIST], [W/2, -L/2, Z_WAIST]);
+addRod('R1', 'main', [-W/2,  L/2, Z_WAIST], [W/2,  L/2, Z_WAIST]);
+addRod('R1', 'main', [-W/2, Y_TOP_FRONT, Z_TOP], [W/2, Y_TOP_FRONT, Z_TOP]);
+addRod('R1', 'main', [-W/2,  L/2, Z_TOP], [W/2,  L/2, Z_TOP]);
+
+// R2 (4)
+addRod('R2', 'main', [-W/2, -L/2, 0], [-W/2, L/2, 0]);
+addRod('R2', 'main', [ W/2, -L/2, 0], [ W/2, L/2, 0], [W/2, 4, 0]);
+addRod('R2', 'main', [-W/2, -L/2, Z_WAIST], [-W/2, L/2, Z_WAIST]);
+addRod('R2', 'main', [ W/2, -L/2, Z_WAIST], [ W/2, L/2, Z_WAIST]);
+
+// R3 (2)
+addRod('R3', 'main', [-W/2, Y_TOP_FRONT, Z_TOP], [-W/2, L/2, Z_TOP]);
+addRod('R3', 'main', [ W/2, Y_TOP_FRONT, Z_TOP], [ W/2, L/2, Z_TOP], [W/2, 8, Z_TOP]);
+
+// R4 (2)
+addRod('R4', 'main', [-W/2, L/2, 0], [-W/2, L/2, Z_TOP]);
+addRod('R4', 'main', [ W/2, L/2, 0], [ W/2, L/2, Z_TOP], [W/2, L/2, 52]);
+
+// R5 (2)
+addRod('R5', 'main', [-W/2, -L/2, 0], [-W/2, -L/2, Z_WAIST], [-W/2, -L/2, 15]);
+addRod('R5', 'main', [ W/2, -L/2, 0], [ W/2, -L/2, Z_WAIST]);
+
+// R6 (2)
+addRod('R6', 'main', [-W/2, -L/2, Z_WAIST], [-W/2, Y_TOP_FRONT, Z_TOP], [-W/2, frontY(56), 56]);
+addRod('R6', 'main', [ W/2, -L/2, Z_WAIST], [ W/2, Y_TOP_FRONT, Z_TOP]);
+
+// R7 (3)
+addRod('R7', 'main', [-W/2, -PCB_HY, 0], [W/2, -PCB_HY, 0], [0, -PCB_HY, 0]);
+addRod('R7', 'main', [-W/2, -1.0, 0], [W/2, -1.0, 0]);
+addRod('R7', 'main', [-W/2,  PCB_HY, 0], [W/2,  PCB_HY, 0]);
+
+// R8 (2)
+addRod('R8', 'main', [-W/2, -L/2, 16.7], [-W/2, L/2, 1.7]);
+addRod('R8', 'main', [ W/2, -L/2, 16.7], [ W/2, L/2, 1.7], [W/2, 6, 8]);
+
+// S1 (2)
+addRod('S1', 'sub', [-W/2, frontY(53), 53], [W/2, frontY(53), 53]);
+addRod('S1', 'sub', [-W/2, frontY(79), 79], [W/2, frontY(79), 79], [0, frontY(79), 79]);
+
+// S2 (2)
+addRod('S2', 'sub', [-W/2, frontY(42), 42], [-8.5, frontY(42), 42], [-25, frontY(42), 42]);
+addRod('S2', 'sub', [ 8.5, frontY(42), 42], [ W/2, frontY(42), 42]);
+
+// S3 (circle, 20 segments)
+for (let i = 0; i < 20; i++) {
+  const a0 = (2 * Math.PI * i) / 20, a1 = (2 * Math.PI * (i + 1)) / 20;
+  const z0 = 42 + 8.5 * Math.sin(a0), z1 = 42 + 8.5 * Math.sin(a1);
+  addRod('S3', 'sub', [8.5 * Math.cos(a0), frontY(z0), z0], [8.5 * Math.cos(a1), frontY(z1), z1], i === 5 ? [0, frontY(50.5), 50.5] : null);
+}
+
+// S4a & S4b
+addRod('S4a', 'sub', [-W/2, Y_TOP_FRONT, Z_TOP], [-W/2, Y_TOP_FRONT - VISOR_EXT, Z_TOP]);
+addRod('S4a', 'sub', [ W/2, Y_TOP_FRONT, Z_TOP], [ W/2, Y_TOP_FRONT - VISOR_EXT, Z_TOP]);
+addRod('S4b', 'sub', [-W/2, Y_TOP_FRONT - VISOR_EXT, Z_TOP], [W/2, Y_TOP_FRONT - VISOR_EXT, Z_TOP], [0, Y_TOP_FRONT - VISOR_EXT, Z_TOP]);
+
+// S5a (circle, 28 segments) & S5b (4)
+for (let i = 0; i < 28; i++) {
+  const a0 = (2 * Math.PI * i) / 28, a1 = (2 * Math.PI * (i + 1)) / 28;
+  addRod('S5a', 'sub',
+    [MIC_R * Math.cos(a0), MIC_CY + MIC_R * Math.sin(a0), Z_TOP + 2],
+    [MIC_R * Math.cos(a1), MIC_CY + MIC_R * Math.sin(a1), Z_TOP + 2],
+    i === 7 ? [0, MIC_CY + MIC_R, Z_TOP + 2] : null
+  );
+}
+[[-W/2, Y_TOP_FRONT], [W/2, Y_TOP_FRONT], [-W/2, L/2], [W/2, L/2]].forEach(([cx, cy], idx) => {
+  const dx = cx, dy = cy - MIC_CY, d = Math.hypot(dx, dy);
+  addRod('S5b', 'sub', [dx/d*MIC_R, MIC_CY + dy/d*MIC_R, Z_TOP + 2], [cx, cy, Z_TOP], idx === 1 ? [34, -12, Z_TOP + 1] : null);
+});
+
+// S6 (2)
+addRod('S6', 'sub', [-14.5, -L/2, 0], [-14.5, -1, 0], [-14.5, -20, 0]);
+addRod('S6', 'sub', [ 14.5, -L/2, 0], [ 14.5, -1, 0]);
+
+// S7 (1)
+addRod('S7', 'sub', [-W/2, 13, 0], [W/2, 13, 0], [0, 13, 0]);
+
+// 焊点与螺母
+const SOLDER_JOINTS = [
+  [-W/2,-L/2,0],[W/2,-L/2,0],[-W/2,L/2,0],[W/2,L/2,0],
+  [-W/2,-L/2,Z_WAIST],[W/2,-L/2,Z_WAIST],[-W/2,L/2,Z_WAIST],[W/2,L/2,Z_WAIST],
+  [-W/2,Y_TOP_FRONT,Z_TOP],[W/2,Y_TOP_FRONT,Z_TOP],[-W/2,L/2,Z_TOP],[W/2,L/2,Z_TOP],
+  [-W/2,-PCB_HY,0],[W/2,-PCB_HY,0],[-W/2,PCB_HY,0],[W/2,PCB_HY,0],
+];
+const WELDED_NUTS = [
+  { p: [-PCB_HX, -PCB_HY, 0], tag: 'PCB孔 M3螺母' },
+  { p: [ PCB_HX, -PCB_HY, 0], tag: 'PCB孔 M3螺母' },
+  { p: [-PCB_HX,  PCB_HY, 0], tag: 'PCB孔 M3螺母' },
+  { p: [ PCB_HX,  PCB_HY, 0], tag: 'PCB孔 M3螺母' },
+  { p: [-W/2, SMALL_Y, SMALL_Z], tag: '左小链轮 M3螺母' },
+  { p: [ W/2, SMALL_Y, SMALL_Z], tag: '右小链轮 M3螺母' },
+];
+
+// ==================== 3. 交互状态与相机 ====================
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let cw = 800, ch = 600, dpr = window.devicePixelRatio || 1;
+
+let yaw = -0.58;      // rad
+let pitch = 0.34;     // rad
+let dist = 250;       // zoom distance
+let panX = 0, panY = 0;
+let autoRotate = true;
+let explodeVal = 0;   // 0..1
+let highlightId = null;
+let lockedHighlight = null;
+
+function resize() {
+  const wrap = document.getElementById('canvas-wrap');
+  cw = wrap.clientWidth;
+  ch = wrap.clientHeight;
+  dpr = window.devicePixelRatio || 1;
+  canvas.width = cw * dpr;
+  canvas.height = ch * dpr;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Center of model is (0, 0, 38)
+const CENTER = [0, 0, 38];
+
+function project(pt) {
+  const x0 = pt[0] - CENTER[0];
+  const y0 = pt[1] - CENTER[1];
+  const z0 = pt[2] - CENTER[2];
+
+  // Rotate around Z by yaw
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const x1 = x0 * cy - y0 * sy;
+  const y1 = x0 * sy + y0 * cy;
+
+  // Rotate around X by pitch (looking from -Y toward +Y)
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const y2 = y1 * cp - z0 * sp;
+  const z2 = y1 * sp + z0 * cp;
+
+  // Perspective
+  const fov = Math.min(cw, ch) * 1.15;
+  const camZ = y2 + dist;
+  if (camZ < 20) return null;
+  const scale = fov / camZ;
+  return {
+    x: cw * 0.5 + panX + x1 * scale,
+    y: ch * 0.5 + panY - z2 * scale,
+    z: camZ,
+    scale
+  };
+}
+
+// ==================== 4. 3D 几何体绘制辅助 ====================
+function pushBox(drawables, x0, y0, z0, x1, y1, z1, fill, stroke, alpha = 1) {
+  const v = [
+    [x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],
+    [x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],
+  ];
+  const faces = [
+    [0,3,2,1], [4,5,6,7], [0,1,5,4], [2,3,7,6], [1,2,6,5], [3,0,4,7]
+  ];
+  const shade = [0.75, 1.0, 0.88, 0.82, 0.92, 0.84];
+  faces.forEach((f, fi) => {
+    const pts = f.map(i => project(v[i]));
+    if (pts.some(p => !p)) return;
+    const avgZ = pts.reduce((s, p) => s + p.z, 0) / 4;
+    drawables.push({
+      z: avgZ,
+      draw: () => {
+        ctx.save();
+        ctx.globalAlpha = alpha * shade[fi];
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+  });
+}
+
+function pushCylinderX(drawables, x0, x1, cy, cz, r, segs, fill, stroke, alpha = 0.85) {
+  const ring0 = [], ring1 = [];
+  for (let i = 0; i < segs; i++) {
+    const a = (2 * Math.PI * i) / segs;
+    ring0.push([x0, cy + r * Math.cos(a), cz + r * Math.sin(a)]);
+    ring1.push([x1, cy + r * Math.cos(a), cz + r * Math.sin(a)]);
+  }
+  for (let i = 0; i < segs; i++) {
+    const ni = (i + 1) % segs;
+    const pts = [ring0[i], ring0[ni], ring1[ni], ring1[i]].map(project);
+    if (pts.some(p => !p)) continue;
+    const avgZ = pts.reduce((s, p) => s + p.z, 0) / 4;
+    drawables.push({
+      z: avgZ,
+      draw: () => {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+  }
+  // End caps
+  [ring0, ring1].forEach(ring => {
+    const pts = ring.map(project);
+    if (pts.some(p => !p)) return;
+    const avgZ = pts.reduce((s, p) => s + p.z, 0) / pts.length;
+    drawables.push({
+      z: avgZ,
+      draw: () => {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+  });
+}
+
+function pushCylinderZ(drawables, cx, cy, z0, z1, r, segs, fill, stroke, alpha = 0.85) {
+  const ring0 = [], ring1 = [];
+  for (let i = 0; i < segs; i++) {
+    const a = (2 * Math.PI * i) / segs;
+    ring0.push([cx + r * Math.cos(a), cy + r * Math.sin(a), z0]);
+    ring1.push([cx + r * Math.cos(a), cy + r * Math.sin(a), z1]);
+  }
+  for (let i = 0; i < segs; i++) {
+    const ni = (i + 1) % segs;
+    const pts = [ring0[i], ring0[ni], ring1[ni], ring1[i]].map(project);
+    if (pts.some(p => !p)) continue;
+    const avgZ = pts.reduce((s, p) => s + p.z, 0) / 4;
+    drawables.push({
+      z: avgZ,
+      draw: () => {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+  }
+  [ring0, ring1].forEach(ring => {
+    const pts = ring.map(project);
+    if (pts.some(p => !p)) return;
+    const avgZ = pts.reduce((s, p) => s + p.z, 0) / pts.length;
+    drawables.push({
+      z: avgZ,
+      draw: () => {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+  });
+}
+
+function pushRod3D(drawables, a, b, radiusMm, color, isHighlighted) {
+  // Subdivide long rods so depth sorting with PCB/components is super accurate
+  const len = Math.hypot(b[0]-a[0], b[1]-a[1], b[2]-a[2]);
+  const steps = Math.max(1, Math.ceil(len / 14));
+  for (let i = 0; i < steps; i++) {
+    const t0 = i / steps, t1 = (i + 1) / steps;
+    const p0 = [a[0]+(b[0]-a[0])*t0, a[1]+(b[1]-a[1])*t0, a[2]+(b[2]-a[2])*t0];
+    const p1 = [a[0]+(b[0]-a[0])*t1, a[1]+(b[1]-a[1])*t1, a[2]+(b[2]-a[2])*t1];
+    const s0 = project(p0), s1 = project(p1);
+    if (!s0 || !s1) continue;
+    const avgZ = (s0.z + s1.z) * 0.5;
+    const w = Math.max(1.6, radiusMm * 2 * ((s0.scale + s1.scale) * 0.5));
+    drawables.push({
+      z: avgZ,
+      draw: () => {
+        ctx.save();
+        ctx.lineCap = 'round';
+        // Outer dark border for 3D cylindrical depth
+        ctx.beginPath();
+        ctx.moveTo(s0.x, s0.y);
+        ctx.lineTo(s1.x, s1.y);
+        ctx.strokeStyle = isHighlighted ? '#004e59' : '#3a1b0a';
+        ctx.lineWidth = w + 1.8;
+        ctx.stroke();
+
+        // Main copper body
+        ctx.beginPath();
+        ctx.moveTo(s0.x, s0.y);
+        ctx.lineTo(s1.x, s1.y);
+        ctx.strokeStyle = isHighlighted ? '#39f0ff' : color;
+        ctx.lineWidth = w;
+        ctx.stroke();
+
+        // Specular highlight stripe
+        ctx.beginPath();
+        ctx.moveTo(s0.x, s0.y);
+        ctx.lineTo(s1.x, s1.y);
+        ctx.strokeStyle = isHighlighted ? '#d4ffff' : 'rgba(255,235,205,0.48)';
+        ctx.lineWidth = Math.max(0.8, w * 0.3);
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+  }
+}
+
+// ==================== 5. 主渲染循环 ====================
+function render(time) {
+  if (autoRotate && !isDragging) {
+    yaw += 0.0045;
+  }
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+
+  // Subtle floor grid at Z = -6.5 (table surface)
+  ctx.save();
+  ctx.strokeStyle = 'rgba(88, 130, 180, 0.11)';
+  ctx.lineWidth = 1;
+  for (let g = -80; g <= 80; g += 20) {
+    const a1 = project([g, -80, -6.5]), b1 = project([g, 80, -6.5]);
+    if (a1 && b1) { ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(b1.x, b1.y); ctx.stroke(); }
+    const a2 = project([-80, g, -6.5]), b2 = project([80, g, -6.5]);
+    if (a2 && b2) { ctx.beginPath(); ctx.moveTo(a2.x, a2.y); ctx.lineTo(b2.x, b2.y); ctx.stroke(); }
+  }
+  ctx.restore();
+
+  const drawables = [];
+  const showMain = document.getElementById('chk-main').checked;
+  const showSub = document.getElementById('chk-sub').checked;
+  const showPcb = document.getElementById('chk-pcb').checked;
+  const showLow = document.getElementById('chk-low').checked;
+  const showTop = document.getElementById('chk-top').checked;
+  const showTrack = document.getElementById('chk-track').checked;
+  const showSolder = document.getElementById('chk-solder').checked;
+  const showLabels = document.getElementById('chk-labels').checked;
+
+  const activeHL = highlightId || lockedHighlight;
+  const ex = explodeVal; // 0..1
+
+  // 1. Copper Rods
+  const labelsToDraw = [];
+  RODS.forEach(r => {
+    if (r.type === 'main' && !showMain) return;
+    if (r.type === 'sub' && !showSub) return;
+    const isHL = activeHL === r.id;
+    const rad = r.type === 'main' ? 1.05 : 0.78;
+    const col = r.type === 'main' ? '#df7a3b' : '#f2c16b';
+    pushRod3D(drawables, r.a, r.b, rad, col, isHL);
+    if (showLabels && r.labelPos) {
+      labelsToDraw.push({ id: r.id, type: r.type, p: r.labelPos, isHL });
+    }
+  });
+
+  // 2. PCB + 4 M3x20 Brass Standoffs
+  if (showPcb) {
+    const pz = PCB_Z + ex * 28;
+    // 4 Standoffs stay anchored near bottom or lift slightly
+    for (const hx of [-PCB_HX, PCB_HX]) {
+      for (const hy of [-PCB_HY, PCB_HY]) {
+        pushCylinderZ(drawables, hx, hy, 1.5, PCB_Z + ex * 10, 2.3, 8, '#d4a438', '#7d5b10', 0.92);
+      }
+    }
+    // PCB slab (78x70x1.6)
+    pushBox(drawables, -39, -35, pz, 39, 35, pz + 1.8, '#1e6b34', '#3fb950', 0.86);
+    // ESP32-S3 module on top of PCB
+    pushBox(drawables, -32, -14, pz + 3.5, 31, 14, pz + 8.5, '#222b38', '#58a6ff', 0.88);
+    // Right side Type-C & Power Switch indicators
+    pushBox(drawables, 35, 13, pz + 1.8, 41.5, 22, pz + 5.5, '#b8c4d4', '#e6edf3', 0.92); // Type-C
+    pushBox(drawables, 36, -15, pz + 1.8, 42.5, -7, pz + 5.0, '#d29922', '#f0c36d', 0.92); // SW1
+  }
+
+  // 3. Lower Electronics (18650, GS28 Speaker, Dual N20 Motors)
+  if (showLow) {
+    const lz = -ex * 18;
+    // 18650 battery
+    pushCylinderX(drawables, -32.5, 32.5, 23, 10 + lz, 9.0, 14, '#c93c37', '#ff7b72', 0.88);
+    // GS28 speaker
+    pushBox(drawables, -14, -35, 1.5 + lz, 14, -7, 14.5 + lz, '#3a342a', '#d29922', 0.88);
+    // Dual N20 motors
+    pushBox(drawables, -41, N20_Y - 6, N20_Z - 5 + lz, -17, N20_Y + 6, N20_Z + 5 + lz, '#6b4fa8', '#bc8cff', 0.88);
+    pushBox(drawables,  17, N20_Y - 6, N20_Z - 5 + lz,  41, N20_Y + 6, N20_Z + 5 + lz, '#6b4fa8', '#bc8cff', 0.88);
+  }
+
+  // 4. Top / Front Modules (2.42" OLED, OV2640, ES7210 Mic Ring)
+  if (showTop) {
+    // 2.42" OLED panel on 15° front slope
+    const dyFront = -ex * 24;
+    const oledPts = [
+      [-35, frontY(53) + dyFront, 53],
+      [ 35, frontY(53) + dyFront, 53],
+      [ 35, frontY(79) + dyFront, 79],
+      [-35, frontY(79) + dyFront, 79],
+    ].map(project);
+    if (oledPts.every(Boolean)) {
+      const avgZ = oledPts.reduce((s, p) => s + p.z, 0) / 4;
+      drawables.push({
+        z: avgZ,
+        draw: () => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(oledPts[0].x, oledPts[0].y);
+          oledPts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(20, 48, 88, 0.72)';
+          ctx.fill();
+          ctx.strokeStyle = '#58a6ff';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          // Cute Wall-E eyes on OLED!
+          const cx = (oledPts[0].x + oledPts[2].x) * 0.5;
+          const cy = (oledPts[0].y + oledPts[2].y) * 0.5;
+          const eyeR = Math.max(3, Math.hypot(oledPts[1].x - oledPts[0].x, oledPts[1].y - oledPts[0].y) * 0.13);
+          const dxE = (oledPts[1].x - oledPts[0].x) * 0.18;
+          const dyE = (oledPts[1].y - oledPts[0].y) * 0.18;
+          ctx.fillStyle = '#6ecbff';
+          ctx.beginPath(); ctx.arc(cx - dxE, cy - dyE, eyeR, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx + dxE, cy + dyE, eyeR, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      });
+    }
+
+    // OV2640 Lens cylinder at chin
+    const camY = frontY(42) + dyFront;
+    pushBox(drawables, -13, camY + 1, 30, 13, camY + 5, 52, '#2d233a', '#bc8cff', 0.78);
+    // Lens front ring
+    const lensP = project([0, camY - 2, 42]);
+    if (lensP) {
+      drawables.push({
+        z: lensP.z - 2,
+        draw: () => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(lensP.x, lensP.y, 7.2 * lensP.scale, 0, Math.PI * 2);
+          ctx.fillStyle = '#141923';
+          ctx.fill();
+          ctx.strokeStyle = '#bc8cff';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(lensP.x, lensP.y, 3.0 * lensP.scale, 0, Math.PI * 2);
+          ctx.fillStyle = '#388bfd';
+          ctx.fill();
+          ctx.restore();
+        }
+      });
+    }
+
+    // ES7210 4-mic circular board at top
+    const mz = Z_TOP + 2.5 + ex * 28;
+    pushCylinderZ(drawables, 0, MIC_CY, mz, mz + 2.2, 27.5, 24, '#1b4728', '#56d364', 0.85);
+    // 12 representative WS2812 glowing LED dots on top ring
+    for (let i = 0; i < 12; i++) {
+      const a = (2 * Math.PI * i) / 12 + (time || 0) * 0.0012;
+      const lp = project([22.5 * Math.cos(a), MIC_CY + 22.5 * Math.sin(a), mz + 2.5]);
+      if (lp) {
+        drawables.push({
+          z: lp.z - 1,
+          draw: () => {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(lp.x, lp.y, Math.max(1.8, 1.8 * lp.scale), 0, Math.PI * 2);
+            ctx.fillStyle = `hsl(${(i * 30 + (time || 0) * 0.05) % 360}, 90%, 65%)`;
+            ctx.fill();
+            ctx.restore();
+          }
+        });
+      }
+    }
+  }
+
+  // 5. Left & Right Chain-Sprocket Tracks
+  if (showTrack) {
+    const txOff = ex * 26;
+    for (const side of [-1, 1]) {
+      const xIn = side * (W / 2 + 3.0 + txOff);
+      const xOut = side * (W / 2 + 11.5 + txOff);
+      const xa = Math.min(xIn, xOut), xb = Math.max(xIn, xOut);
+      // Big front sprocket & Small rear sprocket
+      pushCylinderX(drawables, xa, xb, N20_Y, N20_Z, 16.0, 16, '#4c5664', '#9aa6b4', 0.72);
+      pushCylinderX(drawables, xa, xb, SMALL_Y, SMALL_Z, 10.0, 14, '#4c5664', '#9aa6b4', 0.72);
+      // Chain belt top & bottom straight lines
+      const xm = (xa + xb) * 0.5;
+      pushRod3D(drawables, [xm, N20_Y, N20_Z - 16.0], [xm, SMALL_Y, SMALL_Z - 10.0], 1.4, '#8b949e', false);
+      pushRod3D(drawables, [xm, N20_Y + 3, N20_Z + 15.8], [xm, SMALL_Y + 2, SMALL_Z + 9.8], 1.4, '#8b949e', false);
+    }
+  }
+
+  // 6. Solder joints & Welded M3 brass nuts
+  if (showSolder) {
+    SOLDER_JOINTS.forEach(p => {
+      const s = project(p);
+      if (!s) return;
+      drawables.push({
+        z: s.z - 0.5,
+        draw: () => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, Math.max(2.2, 2.0 * s.scale), 0, Math.PI * 2);
+          ctx.fillStyle = '#e6edf3';
+          ctx.fill();
+          ctx.strokeStyle = '#484f58';
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+          ctx.restore();
+        }
+      });
+    });
+    WELDED_NUTS.forEach(n => {
+      const s = project(n.p);
+      if (!s) return;
+      drawables.push({
+        z: s.z - 1.0,
+        draw: () => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, Math.max(3.5, 3.0 * s.scale), 0, Math.PI * 2);
+          ctx.fillStyle = '#e3b341';
+          ctx.fill();
+          ctx.strokeStyle = '#6e4e08';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.restore();
+        }
+      });
+    });
+  }
+
+  // Depth sort back-to-front
+  drawables.sort((a, b) => b.z - a.z);
+  for (const d of drawables) d.draw();
+
+  // 7. Labels overlay on top
+  if (showLabels) {
+    ctx.save();
+    ctx.font = 'bold 11px Consolas, "Microsoft YaHei", monospace';
+    labelsToDraw.forEach(lb => {
+      const s = project(lb.p);
+      if (!s) return;
+      const text = lb.id;
+      const tw = ctx.measureText(text).width + 8;
+      ctx.fillStyle = lb.isHL ? 'rgba(0, 195, 220, 0.92)' : 'rgba(13, 20, 30, 0.82)';
+      ctx.strokeStyle = lb.isHL ? '#ffffff' : (lb.type === 'main' ? '#e07b3c' : '#f2c16b');
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(s.x - tw/2, s.y - 9, tw, 17, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = lb.isHL ? '#07141a' : (lb.type === 'main' ? '#ffb37b' : '#ffe099');
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, s.x, s.y);
+    });
+    ctx.restore();
+  }
+
+  requestAnimationFrame(render);
+}
+
+// ==================== 6. 鼠标/触摸控制与侧边栏 ====================
+let isDragging = false, dragBtn = 0, lastX = 0, lastY = 0;
+
+canvas.addEventListener('mousedown', e => {
+  isDragging = true;
+  dragBtn = e.button;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  if (autoRotate) toggleAuto(false);
+});
+window.addEventListener('mouseup', () => { isDragging = false; });
+window.addEventListener('mousemove', e => {
+  if (!isDragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  if (dragBtn === 2 || e.shiftKey) {
+    panX += dx;
+    panY += dy;
+  } else {
+    yaw -= dx * 0.008;
+    pitch = Math.max(-1.45, Math.min(1.45, pitch + dy * 0.008));
+  }
+});
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  dist = Math.max(120, Math.min(520, dist + e.deltaY * 0.22));
+}, { passive: false });
+
+// Touch support
+canvas.addEventListener('touchstart', e => {
+  if (e.touches.length === 1) {
+    isDragging = true; dragBtn = 0;
+    lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+    if (autoRotate) toggleAuto(false);
+  }
+}, { passive: true });
+canvas.addEventListener('touchmove', e => {
+  if (isDragging && e.touches.length === 1) {
+    const dx = e.touches[0].clientX - lastX, dy = e.touches[0].clientY - lastY;
+    lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+    yaw -= dx * 0.009;
+    pitch = Math.max(-1.45, Math.min(1.45, pitch + dy * 0.009));
+  }
+}, { passive: true });
+canvas.addEventListener('touchend', () => { isDragging = false; });
+
+function setView(mode) {
+  toggleAuto(false);
+  panX = 0; panY = 0;
+  if (mode === 'iso')    { yaw = -0.58; pitch = 0.34; dist = 250; }
+  if (mode === 'front')  { yaw = 0.0;   pitch = 0.0;  dist = 240; }
+  if (mode === 'right')  { yaw = -Math.PI/2; pitch = 0.0; dist = 240; }
+  if (mode === 'top')    { yaw = 0.0;   pitch = 1.42; dist = 245; }
+  if (mode === 'bottom') { yaw = 0.35;  pitch = -1.25; dist = 245; }
+}
+
+function toggleAuto(force) {
+  autoRotate = (typeof force === 'boolean') ? force : !autoRotate;
+  document.getElementById('btn-auto').classList.toggle('active', autoRotate);
+}
+
+document.getElementById('explode').addEventListener('input', e => {
+  explodeVal = Number(e.target.value) / 100;
+});
+
+function clearHighlight() {
+  lockedHighlight = null;
+  highlightId = null;
+  document.querySelectorAll('.rod-item').forEach(el => el.classList.remove('active'));
+}
+
+// Populate rod list
+const rodListEl = document.getElementById('rod-list');
+ROD_CATALOG.forEach(item => {
+  const div = document.createElement('div');
+  div.className = 'rod-item';
+  div.title = item.desc;
+  div.innerHTML = `
+    <div>
+      <span class="badge ${item.type === 'main' ? 'badge-r' : 'badge-s'}">${item.id}</span>
+      <span>${item.name}</span>
+    </div>
+    <span class="rod-len">${item.len}</span>
+  `;
+  div.addEventListener('mouseenter', () => { highlightId = item.id; });
+  div.addEventListener('mouseleave', () => { highlightId = null; });
+  div.addEventListener('click', () => {
+    if (lockedHighlight === item.id) {
+      clearHighlight();
+    } else {
+      clearHighlight();
+      lockedHighlight = item.id;
+      div.classList.add('active');
+    }
+  });
+  rodListEl.appendChild(div);
+});
+
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
