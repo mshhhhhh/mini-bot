@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MiniBot 履带轮与 N20 电机连接 — 交互式 3D 装配图</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0b1017;
+    color: #e6edf3;
+    font-family: "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    user-select: none;
+  }
+  #canvas-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #172233 0%, #0b1017 78%);
+  }
+  canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+
+  .hud-top {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    pointer-events: none;
+  }
+  .hud-top h1 { font-size: 18px; color: #f4f7fb; text-shadow: 0 2px 8px rgba(0,0,0,0.6); }
+  .hud-top p { font-size: 12px; color: #95abc4; margin-top: 4px; }
+
+  .hud-bottom {
+    position: absolute;
+    bottom: 14px;
+    left: 16px;
+    background: rgba(15, 22, 33, 0.85);
+    border: 1px solid #273549;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: #a3b8d1;
+    backdrop-filter: blur(6px);
+    pointer-events: none;
+  }
+  .hud-bottom b { color: #f2b47e; }
+
+  #sidebar {
+    width: 332px;
+    background: #111823;
+    border-left: 1px solid #233044;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 14px;
+    gap: 11px;
+  }
+  .card {
+    background: #161f2e;
+    border: 1px solid #253347;
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .card h2 {
+    font-size: 13px;
+    color: #f2b47e;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  button {
+    background: #1f2b3d;
+    color: #d6e2f0;
+    border: 1px solid #304159;
+    border-radius: 6px;
+    padding: 6px 4px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  button:hover { background: #2a3a52; border-color: #58a6ff; color: #fff; }
+  button.active { background: #1d5a47; border-color: #4dffbf; color: #fff; }
+
+  .slider-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #b7c8dd; }
+  .slider-row input[type=range] { flex: 1; accent-color: #e07b3c; }
+
+  .toggle-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; font-size: 12px; }
+  .toggle-list label { display: flex; align-items: center; gap: 6px; cursor: pointer; color: #cbd7e6; }
+  .toggle-list input { accent-color: #e07b3c; }
+
+  .part-list { display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow-y: auto; padding-right: 2px; }
+  .part-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 8px;
+    border-radius: 5px;
+    background: #121a26;
+    border: 1px solid transparent;
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .part-item:hover, .part-item.active { background: #1a2d42; border-color: #4dffbf; }
+  .part-top { display: flex; justify-content: space-between; align-items: center; }
+  .part-desc { font-size: 10.5px; color: #8fa6c2; padding-left: 22px; line-height: 1.35; }
+  .dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 7px;
+    vertical-align: middle;
+    border: 1px solid rgba(255,255,255,0.4);
+  }
+  .tag-side { font-size: 10px; padding: 1px 5px; border-radius: 3px; font-family: Consolas, monospace; }
+  .tag-front { background: rgba(88,166,255,0.2); color: #79c0ff; }
+  .tag-rear  { background: rgba(77,255,191,0.18); color: #4dffbf; }
+  .tag-both  { background: rgba(242,180,126,0.2); color: #f2b47e; }
+
+  .hint { font-size: 11px; color: #8da2bc; line-height: 1.55; }
+  .hint b { color: #ffe082; }
+</style>
+</head>
+<body>
+  <div id="canvas-wrap">
+    <canvas id="c"></canvas>
+    <div class="hud-top">
+      <h1>MiniBot 履带轮 × N20 电机连接 — 交互式 3D 装配图</h1>
+      <p>单侧完整传扭与限位结构（中心距 31.0mm · 高差 6.0mm · 内侧垫高 2.2mm 防磨）</p>
+    </div>
+    <div class="hud-bottom">
+      <b>左键拖拽</b> 360°旋转 &nbsp;|&nbsp; <b>滚轮</b> 缩放 &nbsp;|&nbsp; <b>右键拖拽</b> 平移 &nbsp;|&nbsp; 拖动右侧 <b>沿轴向爆炸拆解</b> 看清串装顺序
+    </div>
+  </div>
+
+  <div id="sidebar">
+    <div class="card">
+      <h2>视角与运转模拟</h2>
+      <div class="btn-grid">
+        <button onclick="setView('iso')">等轴测</button>
+        <button onclick="setView('top')">俯视串装</button>
+        <button onclick="setView('side')">外侧正视</button>
+        <button onclick="setView('inside')">内侧视角</button>
+        <button onclick="setView('front')">车头剖面</button>
+        <button id="btn-spin" class="active" onclick="toggleSpin()">▶ 运转模拟</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>沿轴向爆炸拆解（看清每个零件顺序）</h2>
+      <div class="slider-row">
+        <span>装紧</span>
+        <input id="explode" type="range" min="0" max="100" value="32" />
+        <span>全展开</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>显示开关</h2>
+      <div class="toggle-list">
+        <label><input type="checkbox" id="chk-chain" checked> 金属履带链条</label>
+        <label><input type="checkbox" id="chk-frame" checked> 铜棒侧壁骨架</label>
+        <label><input type="checkbox" id="chk-link" checked> 指尖陀螺连杆</label>
+        <label><input type="checkbox" id="chk-labels" checked> 零件标注牌</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>全部零件清单（悬停/点击高亮） <span style="font-size:11px;color:#4dffbf;cursor:pointer;" onclick="clearHL()">清除</span></h2>
+      <div class="part-list" id="part-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>装配核心原理（2 句话看懂）</h2>
+      <div class="hint">
+        • <b>前大轮（主动）</b>：法兰联轴器靠<b>顶丝</b>锁死 N20 的 D 型轴，再用 <b>2 颗 M3 短螺丝/铜销</b>插进大轮的腰形镂空孔带动旋转（免焊锌合金）。<br>
+        • <b>后小轮（从动）</b>：M3×16 螺丝穿过焊在铜棒上的圆环锁死连杆，<b>白色尼龙轴套(6×3.2×4)</b>套在螺丝上，让小链轮顺滑空转不卡死！
+      </div>
+    </div>
+  </div>
+
+<script>
+// ==================== 1. 精确坐标定义 (单位: mm) ====================
+// X=0 为铜棒侧壁中心平面；X<0 为框架内侧，X>0 为框架外侧（轮子侧）
+// Y<0 车头方向，Y>0 车尾方向；Z=0 底框中心，Z=-6.5 桌面
+const BIG_Y = -9.0,  BIG_Z = 11.0, BIG_R = 14.8;
+const SML_Y = 21.41, SML_Z = 5.0,  SML_R = 9.2;
+
+const PARTS_CATALOG = [
+  { id: 'frame',   side: 'both',  color: '#e07b3c', name: '铜棒侧壁 + R8 斜撑', desc: 'X=0 平面，R8 斜撑直穿前大轮与后小轮轴心，后轮处焊 Ø3.2mm 铜环' },
+  { id: 'motor',   side: 'front', color: '#c4a145', name: 'N20 减速电机 + D型轴', desc: '装在框架内侧，金色减速箱+银色机身，Ø3mm D型轴向外伸出 10mm' },
+  { id: 'bracket', side: 'front', color: '#8f9eb3', name: 'N20 固定支架（U型/抱箍）', desc: '将 N20 减速电机夹紧固定在铜棒底框上（严禁直接焊电机壳）' },
+  { id: 'washers', side: 'both',  color: '#cfd8e3', name: '内侧 M3 平垫片（叠 2.2mm）', desc: '淘宝 M3×7×0.5 垫片叠 4~5 片，把履带向外垫开防刮铜棒' },
+  { id: 'link',    side: 'both',  color: '#5c6b7d', name: '指尖陀螺连杆支架', desc: '连接大/小轮中心(距31mm)，后端被 M3 螺丝锁死防止整轮甩飞' },
+  { id: 'big_whl', side: 'front', color: '#9eaab8', name: '15齿大链轮（带5腰形孔）', desc: '锌合金主动轮，内孔 Ø6mm，周围 5 个腰形孔用于接收法兰传扭' },
+  { id: 'flange',  side: 'front', color: '#4da6ff', name: 'Ø3mm 铝合金法兰联轴器', desc: '外径 Ø22mm，顶丝锁死 N20 D轴，2颗 M3 销钉插进大轮腰形孔传扭' },
+  { id: 'screw',   side: 'rear',  color: '#b8c4d4', name: 'M3×16 不锈钢长螺丝', desc: '从内侧穿过铜环、垫片、连杆与尼龙轴套，充当后轮固定心轴' },
+  { id: 'sleeve',  side: 'rear',  color: '#f5f8fc', name: '白色尼龙滑动轴套 (6×3.2×4)', desc: '关键件！套在 M3 螺丝上，外径 Ø6mm 撑住小链轮使其顺滑空转' },
+  { id: 'sml_whl', side: 'rear',  color: '#9eaab8', name: '9齿小链轮（从动空转）', desc: '套在白色尼龙轴套外圈，锁紧外侧螺母后依然丝滑旋转' },
+  { id: 'locknut', side: 'rear',  color: '#3b82f6', name: '外侧垫片 + M3 尼龙防松螺母', desc: '带蓝色尼龙防松圈，把连杆与轴套锁紧在铜棒侧壁上防松脱' },
+  { id: 'chain',   side: 'both',  color: '#6e7b8b', name: '8.5mm 金属履带链条', desc: '套在大小链轮外圈，底部水平贴地（离底框 6.5mm）' },
+];
+
+// ==================== 2. 相机与交互 ====================
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let cw = 800, ch = 600, dpr = window.devicePixelRatio || 1;
+
+// Default view: looking from Front-Outside-Top so X>0 (outer side) is super clear!
+let yaw = -0.68;
+let pitch = 0.28;
+let dist = 135;
+let panX = 0, panY = 0;
+let spinning = true;
+let explodeVal = 0.32;
+let spinAngle = 0;
+let hoverPart = null, lockedPart = null;
+
+const CENTER = [4, 6, 9];
+
+function resize() {
+  const wrap = document.getElementById('canvas-wrap');
+  cw = wrap.clientWidth; ch = wrap.clientHeight;
+  dpr = window.devicePixelRatio || 1;
+  canvas.width = cw * dpr; canvas.height = ch * dpr;
+}
+window.addEventListener('resize', resize);
+resize();
+
+function project(pt) {
+  const x0 = pt[0] - CENTER[0];
+  const y0 = pt[1] - CENTER[1];
+  const z0 = pt[2] - CENTER[2];
+  // Rotate around Z
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const x1 = x0 * cy - y0 * sy;
+  const y1 = x0 * sy + y0 * cy;
+  // Rotate around X
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const y2 = y1 * cp - z0 * sp;
+  const z2 = y1 * sp + z0 * cp;
+  const fov = Math.min(cw, ch) * 1.35;
+  const camZ = y2 + dist;
+  if (camZ < 15) return null;
+  const scale = fov / camZ;
+  return { x: cw * 0.5 + panX + x1 * scale, y: ch * 0.5 + panY - z2 * scale, z: camZ, scale };
+}
+
+// ==================== 3. 3D 基础图元 ====================
+function hlColor(id, baseFill, baseStroke) {
+  const active = hoverPart || lockedPart;
+  if (!active) return { fill: baseFill, stroke: baseStroke, alpha: 1.0, hl: false };
+  if (active === id) return { fill: '#22f2a8', stroke: '#ffffff', alpha: 1.0, hl: true };
+  return { fill: baseFill, stroke: baseStroke, alpha: 0.28, hl: false };
+}
+
+function pushBox(drawables, id, x0, y0, z0, x1, y1, z1, fill, stroke, baseAlpha = 0.95) {
+  const st = hlColor(id, fill, stroke);
+  const v = [
+    [x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],
+    [x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],
+  ];
+  const faces = [[0,3,2,1],[4,5,6,7],[0,1,5,4],[2,3,7,6],[1,2,6,5],[3,0,4,7]];
+  const shade = [0.76, 1.0, 0.9, 0.84, 0.94, 0.82];
+  faces.forEach((f, fi) => {
+    const pts = f.map(i => project(v[i]));
+    if (pts.some(p => !p)) return;
+    drawables.push({
+      z: pts.reduce((s, p) => s + p.z, 0) / 4,
+      draw: () => {
+        ctx.save();
+        ctx.globalAlpha = baseAlpha * st.alpha * shade[fi];
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.closePath();
+        ctx.fillStyle = st.fill;
+        ctx.fill();
+        ctx.strokeStyle = st.stroke;
+        ctx.lineWidth = st.hl ? 1.5 : 0.9;
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+  });
+}
+
+function pushCylX(drawables, id, x0, x1, cy, cz, r, segs, fill, stroke, baseAlpha = 0.95, rot = 0) {
+  const st = hlColor(id, fill, stroke);
+  const r0 = [], r1 = [];
+  for (let i = 0; i < segs; i++) {
+    const a = (2 * Math.PI * i) / segs + rot;
+    r0.push([x0, cy + r * Math.cos(a), cz + r * Math.sin(a)]);
+    r1.push([x1, cy + r * Math.cos(a), cz + r * Math.sin(a)]);
+  }
+  for (let i = 0; i < segs; i++) {
+    const ni = (i + 1) % segs;
+    const pts = [r0[i], r0[ni], r1[ni], r1[i]].map(project);
+    if (pts.some(p => !p)) continue;
+    drawables.push({
+      z: pts.reduce((s, p) => s + p.z, 0) / 4,
+      draw: () => {
+        ctx.save();
+        ctx.globalAlpha = baseAlpha * st.alpha;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.fillStyle = st.fill;
+        ctx.fill();
+        ctx.strokeStyle = st.stroke;
+        ctx.lineWidth = st.hl ? 1.2 : 0.65;
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+  }
+  [r0, r1].forEach((ring, ri) => {
+    const pts = ring.map(project);
+    if (pts.some(p => !p)) return;
+    drawables.push({
+      z: pts.reduce((s, p) => s + p.z, 0) / pts.length - (ri === 1 ? 0.05 : 0),
+      draw: () => {
+        ctx.save();
+        ctx.globalAlpha = baseAlpha * st.alpha;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.fillStyle = st.fill;
+        ctx.fill();
+        ctx.strokeStyle = st.stroke;
+        ctx.lineWidth = st.hl ? 1.5 : 1.0;
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+  });
+}
+
+function pushSprocketX(drawables, id, x0, x1, cy, cz, rOuter, teeth, holesCount, fill, stroke, rot) {
+  const st = hlColor(id, fill, stroke);
+  // Gear teeth perimeter
+  const segs = teeth * 2;
+  const r0 = [], r1 = [];
+  for (let i = 0; i < segs; i++) {
+    const a = (2 * Math.PI * i) / segs + rot;
+    const rr = (i % 2 === 0) ? rOuter : rOuter - 1.8;
+    r0.push([x0, cy + rr * Math.cos(a), cz + rr * Math.sin(a)]);
+    r1.push([x1, cy + rr * Math.cos(a), cz + rr * Math.sin(a)]);
+  }
+  // Side band
+  for (let i = 0; i < segs; i++) {
+    const ni = (i + 1) % segs;
+    const pts = [r0[i], r0[ni], r1[ni], r1[i]].map(project);
+    if (pts.some(p => !p)) continue;
+    drawables.push({
+      z: pts.reduce((s, p) => s + p.z, 0) / 4,
+      draw: () => {
+        ctx.save();
+        ctx.globalAlpha = 0.94 * st.alpha;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.fillStyle = st.fill;
+        ctx.fill();
+        ctx.strokeStyle = st.stroke;
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+  }
+  // Front & Back faces with 5 kidney holes + center bore!
+  [r0, r1].forEach((ring, ri) => {
+    const xFace = ri === 0 ? x0 : x1;
+    const pts = ring.map(project);
+    if (pts.some(p => !p)) return;
+    const centerP = project([xFace, cy, cz]);
+    const holePts = [];
+    for (let h = 0; h < holesCount; h++) {
+      const ha = (2 * Math.PI * h) / holesCount + rot;
+      holePts.push(project([xFace, cy + 8.9 * Math.cos(ha), cz + 8.9 * Math.sin(ha)]));
+    }
+    drawables.push({
+      z: pts.reduce((s, p) => s + p.z, 0) / pts.length - (ri === 1 ? 0.1 : 0),
+      draw: () => {
+        ctx.save();
+        ctx.globalAlpha = 0.96 * st.alpha;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.fillStyle = st.fill;
+        ctx.fill();
+        ctx.strokeStyle = st.stroke;
+        ctx.lineWidth = st.hl ? 1.6 : 1.0;
+        ctx.stroke();
+        // Center Ø6mm hole
+        if (centerP) {
+          ctx.beginPath();
+          ctx.arc(centerP.x, centerP.y, 3.0 * centerP.scale, 0, Math.PI * 2);
+          ctx.fillStyle = '#0d131c';
+          ctx.fill();
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+        // 5 Kidney cutouts on big sprocket
+        holePts.forEach(hp => {
+          if (!hp) return;
+          ctx.beginPath();
+          ctx.arc(hp.x, hp.y, 2.2 * hp.scale, 0, Math.PI * 2);
+          ctx.fillStyle = '#0d131c';
+          ctx.fill();
+          ctx.strokeStyle = st.hl ? '#ffffff' : '#4a5568';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+    });
+  });
+}
+
+function pushRod(drawables, id, a, b, radiusMm, color) {
+  const st = hlColor(id, color, '#3a1b0a');
+  const len = Math.hypot(b[0]-a[0], b[1]-a[1], b[2]-a[2]);
+  const steps = Math.max(1, Math.ceil(len / 10));
+  for (let i = 0; i < steps; i++) {
+    const t0 = i / steps, t1 = (i + 1) / steps;
+    const s0 = project([a[0]+(b[0]-a[0])*t0, a[1]+(b[1]-a[1])*t0, a[2]+(b[2]-a[2])*t0]);
+    const s1 = project([a[0]+(b[0]-a[0])*t1, a[1]+(b[1]-a[1])*t1, a[2]+(b[2]-a[2])*t1]);
+    if (!s0 || !s1) continue;
+    const w = Math.max(2.0, radiusMm * 2 * ((s0.scale + s1.scale) * 0.5));
+    drawables.push({
+      z: (s0.z + s1.z) * 0.5,
+      draw: () => {
+        ctx.save();
+        ctx.globalAlpha = st.alpha;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(s1.x, s1.y);
+        ctx.strokeStyle = st.hl ? '#004d33' : '#2e1508';
+        ctx.lineWidth = w + 2.0;
+        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(s1.x, s1.y);
+        ctx.strokeStyle = st.fill;
+        ctx.lineWidth = w;
+        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(s1.x, s1.y);
+        ctx.strokeStyle = 'rgba(255,240,220,0.45)';
+        ctx.lineWidth = Math.max(0.8, w * 0.3);
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+  }
+}
+
+// ==================== 4. 渲染整个轮子+电机装配体 ====================
+function render() {
+  if (spinning) spinAngle += 0.032;
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+
+  // Ground plane grid at Z = -6.5
+  ctx.save();
+  ctx.strokeStyle = 'rgba(88, 130, 180, 0.12)';
+  ctx.lineWidth = 1;
+  for (let g = -40; g <= 50; g += 10) {
+    const a1 = project([-35, g, -6.5]), b1 = project([55, g, -6.5]);
+    if (a1 && b1) { ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(b1.x, b1.y); ctx.stroke(); }
+  }
+  for (let gx = -30; gx <= 50; gx += 10) {
+    const a2 = project([gx, -40, -6.5]), b2 = project([gx, 50, -6.5]);
+    if (a2 && b2) { ctx.beginPath(); ctx.moveTo(a2.x, a2.y); ctx.lineTo(b2.x, b2.y); ctx.stroke(); }
+  }
+  ctx.restore();
+
+  const drawables = [];
+  const labels = [];
+  const ex = explodeVal; // 0 .. 1
+
+  const showChain = document.getElementById('chk-chain').checked;
+  const showFrame = document.getElementById('chk-frame').checked;
+  const showLink  = document.getElementById('chk-link').checked;
+  const showLabels = document.getElementById('chk-labels').checked;
+
+  // Axial explosion offsets along +X (outward) and -X (inward)
+  const xMotor   = -ex * 12;
+  const xWasher  =  ex * 7;
+  const xLink    =  ex * 14;
+  const xWheel   =  ex * 24;
+  const xSleeve  =  ex * 19;
+  const xFlange  =  ex * 38;
+  const xLocknut =  ex * 36;
+  const xScrew   = -ex * 10;
+
+  // Dashed centerlines for front & rear shafts (always helpful!)
+  const fAxis0 = project([-28 + xMotor, BIG_Y, BIG_Z]), fAxis1 = project([22 + xFlange, BIG_Y, BIG_Z]);
+  const rAxis0 = project([-12 + xScrew, SML_Y, SML_Z]), rAxis1 = project([20 + xLocknut, SML_Y, SML_Z]);
+  if (fAxis0 && fAxis1) {
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(121,192,255,0.45)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(fAxis0.x, fAxis0.y); ctx.lineTo(fAxis1.x, fAxis1.y); ctx.stroke(); ctx.restore();
+  }
+  if (rAxis0 && rAxis1) {
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(77,255,191,0.45)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(rAxis0.x, rAxis0.y); ctx.lineTo(rAxis1.x, rAxis1.y); ctx.stroke(); ctx.restore();
+  }
+
+  // 1. Copper Rod Side Wall (X = 0)
+  if (showFrame) {
+    pushRod(drawables, 'frame', [0, -34, 0], [0, 36, 0], 1.1, '#e07b3c');     // Bottom rail
+    pushRod(drawables, 'frame', [0, -34, 30], [0, 36, 30], 1.1, '#e07b3c');   // Waist rail
+    pushRod(drawables, 'frame', [0, -34, 0], [0, -34, 30], 1.1, '#e07b3c');   // Front lower pillar
+    pushRod(drawables, 'frame', [0,  36, 0], [0,  36, 30], 1.1, '#e07b3c');   // Rear lower pillar
+    // R8 diagonal track strut passing through (-9,11) & (+21.4,5)
+    pushRod(drawables, 'frame', [0, -34, 16.0], [0, 36, 2.1], 1.15, '#f08c4b');
+    // Welded Ø3.2mm copper ring / brass nut at rear small sprocket (Y=21.4, Z=5)
+    pushCylX(drawables, 'frame', -1.2, 1.2, SML_Y, SML_Z, 3.2, 12, '#e3b341', '#7d5b10', 0.96);
+    labels.push({ id: 'frame', p: [0, 6, 30], text: '铜棒侧壁(R8斜撑)' });
+  }
+
+  // 2. N20 Motor + Bracket (Inside frame X < 0)
+  // Gearbox (gold/brass 9x12x10)
+  pushBox(drawables, 'motor', -10 + xMotor, BIG_Y - 6, BIG_Z - 5, -1 + xMotor, BIG_Y + 6, BIG_Z + 5, '#d4a438', '#7d5b10');
+  // Motor cylinder body (silver 15mm)
+  pushCylX(drawables, 'motor', -25 + xMotor, -10 + xMotor, BIG_Y, BIG_Z, 5.0, 14, '#aebbc9', '#576578');
+  // Black plastic endcap
+  pushCylX(drawables, 'motor', -27 + xMotor, -25 + xMotor, BIG_Y, BIG_Z, 4.8, 12, '#22272e', '#484f58');
+  // Ø3mm D-shaft extending outward (rotates!)
+  pushCylX(drawables, 'motor', -1 + xMotor, 10.5 + xMotor * 0.3, BIG_Y, BIG_Z, 1.5, 10, '#dce4ee', '#5c6b7d', 1.0, spinAngle);
+  labels.push({ id: 'motor', p: [-17 + xMotor, BIG_Y, BIG_Z + 7], text: 'N20 电机+Ø3 D轴' });
+
+  // N20 U-Bracket clamping gearbox to bottom rail
+  pushBox(drawables, 'bracket', -9 + xMotor, BIG_Y - 7.5, 0.8, -2 + xMotor, BIG_Y - 6.0, BIG_Z + 5.8, '#7b8a9e', '#c0ccd9', 0.92);
+  pushBox(drawables, 'bracket', -9 + xMotor, BIG_Y + 6.0, 0.8, -2 + xMotor, BIG_Y + 7.5, BIG_Z + 5.8, '#7b8a9e', '#c0ccd9', 0.92);
+  pushBox(drawables, 'bracket', -9 + xMotor, BIG_Y - 7.5, BIG_Z + 5.0, -2 + xMotor, BIG_Y + 7.5, BIG_Z + 6.2, '#7b8a9e', '#c0ccd9', 0.92);
+  labels.push({ id: 'bracket', p: [-5.5 + xMotor, BIG_Y - 7, 3], text: 'N20 U型支架' });
+
+  // 3. Inner 2.2mm Anti-Rub Washers (Front & Rear)
+  pushCylX(drawables, 'washers', 1.0 + xWasher, 3.2 + xWasher, BIG_Y, BIG_Z, 3.6, 12, '#d5dde6', '#69778a');
+  pushCylX(drawables, 'washers', 1.0 + xWasher, 3.2 + xWasher, SML_Y, SML_Z, 3.6, 12, '#d5dde6', '#69778a');
+  labels.push({ id: 'washers', p: [2.1 + xWasher, BIG_Y, BIG_Z - 7], text: 'M3垫片×4(厚2.2mm)' });
+
+  // 4. Connecting Link Bar (Fixed between big & small centers, does NOT spin!)
+  if (showLink) {
+    const lx0 = 3.3 + xLink, lx1 = 5.1 + xLink;
+    // Bar beam connecting (-9,11) and (+21.4,5)
+    const dx = SML_Y - BIG_Y, dz = SML_Z - BIG_Z;
+    const len = Math.hypot(dx, dz);
+    const ny = -dz / len * 4.2, nz = dx / len * 4.2;
+    const ptsA = [
+      [lx0, BIG_Y + ny, BIG_Z + nz], [lx0, SML_Y + ny, SML_Z + nz],
+      [lx0, SML_Y - ny, SML_Z - nz], [lx0, BIG_Y - ny, BIG_Z - nz],
+    ];
+    const ptsB = ptsA.map(p => [lx1, p[1], p[2]]);
+    const stL = hlColor('link', '#526071', '#9aa8b8');
+    [ptsA, ptsB].forEach(face => {
+      const pp = face.map(project);
+      if (pp.some(p => !p)) return;
+      drawables.push({
+        z: pp.reduce((s, p) => s + p.z, 0) / 4,
+        draw: () => {
+          ctx.save(); ctx.globalAlpha = 0.92 * stL.alpha;
+          ctx.beginPath(); ctx.moveTo(pp[0].x, pp[0].y);
+          pp.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+          ctx.closePath();
+          ctx.fillStyle = stL.fill; ctx.fill();
+          ctx.strokeStyle = stL.stroke; ctx.lineWidth = stL.hl ? 1.5 : 1.0; ctx.stroke();
+          ctx.restore();
+        }
+      });
+    });
+    pushCylX(drawables, 'link', lx0, lx1, BIG_Y, BIG_Z, 5.2, 12, '#526071', '#9aa8b8');
+    pushCylX(drawables, 'link', lx0, lx1, SML_Y, SML_Z, 4.6, 12, '#526071', '#9aa8b8');
+    labels.push({ id: 'link', p: [lx1, (BIG_Y + SML_Y)/2, (BIG_Z + SML_Z)/2 + 6], text: '连杆支架(锁死不动)' });
+  }
+
+  // 5. Big 15T Sprocket (Front, spins with N20 shaft!)
+  pushSprocketX(drawables, 'big_whl', 5.3 + xWheel, 9.1 + xWheel, BIG_Y, BIG_Z, BIG_R, 15, 5, '#8f9ba8', '#dce4ee', spinAngle);
+  labels.push({ id: 'big_whl', p: [7.2 + xWheel, BIG_Y - 12, BIG_Z + 14], text: '15齿大链轮(5腰形孔)' });
+
+  // 6. Ø3mm Aluminum Flange Coupler + Set Screw + 2 Drive Pins (Spins with N20 shaft!)
+  const fx0 = 9.3 + xFlange, fx1 = 11.5 + xFlange, fx2 = 16.0 + xFlange;
+  // Flange disc Ø22mm
+  pushCylX(drawables, 'flange', fx0, fx1, BIG_Y, BIG_Z, 11.0, 18, '#3b8ee0', '#a6d4ff', 0.96, spinAngle);
+  // Center boss Ø10mm
+  pushCylX(drawables, 'flange', fx1, fx2, BIG_Y, BIG_Z, 5.0, 14, '#2f78c4', '#a6d4ff', 0.96, spinAngle);
+  // Black M3 set screw on boss
+  const ssAng = spinAngle + 0.5;
+  pushRod(drawables, 'flange',
+    [fx1 + 2.2, BIG_Y + 4.5 * Math.cos(ssAng), BIG_Z + 4.5 * Math.sin(ssAng)],
+    [fx1 + 2.2, BIG_Y + 6.8 * Math.cos(ssAng), BIG_Z + 6.8 * Math.sin(ssAng)],
+    1.1, '#1e242c');
+  // 2 Drive screws/pins sticking inward from flange into big sprocket's 5 kidney holes!
+  [0, 2].forEach(k => {
+    const a = (2 * Math.PI * k) / 5 + spinAngle;
+    const py = BIG_Y + 8.9 * Math.cos(a), pz = BIG_Z + 8.9 * Math.sin(a);
+    pushCylX(drawables, 'flange', fx0 - 4.2, fx1 + 1.0, py, pz, 1.4, 8, '#ffe082', '#9c7818', 0.98);
+  });
+  labels.push({ id: 'flange', p: [fx2 + 2, BIG_Y, BIG_Z + 12], text: 'Ø3法兰联轴器+传扭销' });
+
+  // 7. Rear M3x16 Screw (Fixed)
+  pushCylX(drawables, 'screw', -3.8 + xScrew, -1.5 + xScrew, SML_Y, SML_Z, 2.8, 12, '#c0cbd8', '#526071'); // Pan head
+  pushCylX(drawables, 'screw', -1.5 + xScrew, 13.5 + xScrew * 0.2, SML_Y, SML_Z, 1.5, 10, '#a6b4c4', '#4d5b6b'); // M3 shaft
+  labels.push({ id: 'screw', p: [-3.5 + xScrew, SML_Y + 6, SML_Z + 5], text: 'M3×16长螺丝' });
+
+  // 8. Rear White Nylon Sliding Sleeve 6x3.2x4 (Fixed around M3 screw!)
+  pushCylX(drawables, 'sleeve', 5.2 + xSleeve, 9.4 + xSleeve, SML_Y, SML_Z, 3.0, 14, '#f4f7fb', '#8fa3b8', 0.98);
+  labels.push({ id: 'sleeve', p: [7.3 + xSleeve, SML_Y + 6, SML_Z + 10], text: '白色尼龙轴套(6×3.2×4)' });
+
+  // 9. Rear 9T Small Sprocket (Spins freely on white nylon sleeve! Faster ratio 15/9)
+  const smallSpin = spinAngle * (15 / 9);
+  pushSprocketX(drawables, 'sml_whl', 5.4 + xWheel, 9.0 + xWheel, SML_Y, SML_Z, SML_R, 9, 0, '#8f9ba8', '#dce4ee', smallSpin);
+  labels.push({ id: 'sml_whl', p: [7.2 + xWheel, SML_Y + 11, SML_Z - 7], text: '9齿小链轮(空转)' });
+
+  // 10. Outer Washer + M3 Nylon Locknut (with blue nylon ring!)
+  pushCylX(drawables, 'locknut', 9.6 + xLocknut, 10.6 + xLocknut, SML_Y, SML_Z, 3.6, 12, '#cfd8e3', '#5c6b7d');
+  pushCylX(drawables, 'locknut', 10.6 + xLocknut, 13.2 + xLocknut, SML_Y, SML_Z, 3.2, 6, '#b8c4d4', '#4a5568'); // Hex nut
+  pushCylX(drawables, 'locknut', 13.2 + xLocknut, 14.3 + xLocknut, SML_Y, SML_Z, 2.7, 12, '#2563eb', '#93c5fd'); // Blue nylon ring
+  labels.push({ id: 'locknut', p: [14.5 + xLocknut, SML_Y + 4, SML_Z + 7], text: '外垫片+M3防松螺母' });
+
+  // 11. Metal Chain Belt wrapping around big & small sprockets
+  if (showChain) {
+    const cxMid = 7.2 + xWheel;
+    const chainPts = [];
+    // Big arc (front half)
+    for (let i = 0; i <= 14; i++) {
+      const a = Math.PI * 0.45 + (Math.PI * 1.1) * (i / 14);
+      chainPts.push([BIG_Y + (BIG_R + 1.3) * Math.cos(a), BIG_Z + (BIG_R + 1.3) * Math.sin(a)]);
+    }
+    // Small arc (rear half)
+    for (let i = 0; i <= 10; i++) {
+      const a = -Math.PI * 0.45 + (Math.PI * 0.9) * (i / 10);
+      chainPts.push([SML_Y + (SML_R + 1.3) * Math.cos(a), SML_Z + (SML_R + 1.3) * Math.sin(a)]);
+    }
+    // Draw animated chain links along loop
+    const totalLinks = 26;
+    const phase = (spinAngle * 2.2) % 1;
+    // Compute perimeter
+    const segLens = [];
+    let perim = 0;
+    for (let i = 0; i < chainPts.length; i++) {
+      const a = chainPts[i], b = chainPts[(i + 1) % chainPts.length];
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      segLens.push(d); perim += d;
+    }
+    function sampleLoop(sDist) {
+      let d = ((sDist % perim) + perim) % perim;
+      for (let i = 0; i < segLens.length; i++) {
+        if (d <= segLens[i]) {
+          const t = d / segLens[i];
+          const a = chainPts[i], b = chainPts[(i + 1) % chainPts.length];
+          return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        }
+        d -= segLens[i];
+      }
+      return chainPts[0];
+    }
+    for (let k = 0; k < totalLinks; k++) {
+      const s0 = ((k + phase) / totalLinks) * perim;
+      const s1 = ((k + 0.65 + phase) / totalLinks) * perim;
+      const p0 = sampleLoop(s0), p1 = sampleLoop(s1);
+      pushRod(drawables, 'chain', [cxMid, p0[0], p0[1]], [cxMid, p1[0], p1[1]], 2.1, k % 2 === 0 ? '#687687' : '#8593a6');
+    }
+  }
+
+  // Depth sort back-to-front
+  drawables.sort((a, b) => b.z - a.z);
+  for (const d of drawables) d.draw();
+
+  // Labels overlay
+  if (showLabels) {
+    const active = hoverPart || lockedPart;
+    ctx.save();
+    ctx.font = 'bold 11px "Microsoft YaHei", Consolas, sans-serif';
+    labels.forEach(lb => {
+      if (active && active !== lb.id) return;
+      const s = project(lb.p);
+      if (!s) return;
+      const tw = ctx.measureText(lb.text).width + 12;
+      ctx.fillStyle = active === lb.id ? 'rgba(6, 40, 28, 0.95)' : 'rgba(13, 20, 30, 0.85)';
+      ctx.strokeStyle = active === lb.id ? '#4dffbf' : '#4a607a';
+      ctx.lineWidth = active === lb.id ? 1.5 : 1;
+      ctx.beginPath();
+      ctx.roundRect(s.x - tw/2, s.y - 9, tw, 18, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = active === lb.id ? '#7affd1' : '#d6e3f2';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(lb.text, s.x, s.y);
+    });
+    ctx.restore();
+  }
+
+  requestAnimationFrame(render);
+}
+
+// ==================== 5. 交互绑定 ====================
+let isDragging = false, dragBtn = 0, lastX = 0, lastY = 0;
+canvas.addEventListener('mousedown', e => { isDragging = true; dragBtn = e.button; lastX = e.clientX; lastY = e.clientY; });
+window.addEventListener('mouseup', () => { isDragging = false; });
+window.addEventListener('mousemove', e => {
+  if (!isDragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  if (dragBtn === 2 || e.shiftKey) { panX += dx; panY += dy; }
+  else { yaw -= dx * 0.008; pitch = Math.max(-1.48, Math.min(1.48, pitch + dy * 0.008)); }
+});
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  dist = Math.max(60, Math.min(280, dist + e.deltaY * 0.14));
+}, { passive: false });
+
+canvas.addEventListener('touchstart', e => {
+  if (e.touches.length === 1) { isDragging = true; dragBtn = 0; lastX = e.touches[0].clientX; lastY = e.touches[0].clientY; }
+}, { passive: true });
+canvas.addEventListener('touchmove', e => {
+  if (isDragging && e.touches.length === 1) {
+    const dx = e.touches[0].clientX - lastX, dy = e.touches[0].clientY - lastY;
+    lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+    yaw -= dx * 0.009; pitch = Math.max(-1.48, Math.min(1.48, pitch + dy * 0.009));
+  }
+}, { passive: true });
+canvas.addEventListener('touchend', () => { isDragging = false; });
+
+function setView(mode) {
+  panX = 0; panY = 0;
+  if (mode === 'iso')    { yaw = -0.68; pitch = 0.28; dist = 135; }
+  if (mode === 'top')    { yaw = 0.0;   pitch = 1.44; dist = 145; } // 俯视串装顺序超清楚！
+  if (mode === 'side')   { yaw = -Math.PI/2; pitch = 0.02; dist = 135; }
+  if (mode === 'inside') { yaw =  Math.PI/2; pitch = 0.08; dist = 135; }
+  if (mode === 'front')  { yaw = 0.0;   pitch = 0.05; dist = 130; }
+}
+
+function toggleSpin() {
+  spinning = !spinning;
+  const btn = document.getElementById('btn-spin');
+  btn.classList.toggle('active', spinning);
+  btn.textContent = spinning ? '▶ 运转模拟' : '⏸ 已暂停';
+}
+
+document.getElementById('explode').addEventListener('input', e => {
+  explodeVal = Number(e.target.value) / 100;
+});
+
+function clearHL() {
+  hoverPart = null; lockedPart = null;
+  document.querySelectorAll('.part-item').forEach(el => el.classList.remove('active'));
+}
+
+// Build sidebar parts list
+const partListEl = document.getElementById('part-list');
+PARTS_CATALOG.forEach(p => {
+  const div = document.createElement('div');
+  div.className = 'part-item';
+  const sideLbl = p.side === 'front' ? '前主动轮' : (p.side === 'rear' ? '后从动轮' : '共用/整套');
+  const sideCls = p.side === 'front' ? 'tag-front' : (p.side === 'rear' ? 'tag-rear' : 'tag-both');
+  div.innerHTML = `
+    <div class="part-top">
+      <div><span class="dot" style="background:${p.color}"></span><b>${p.name}</b></div>
+      <span class="tag-side ${sideCls}">${sideLbl}</span>
+    </div>
+    <div class="part-desc">${p.desc}</div>
+  `;
+  div.addEventListener('mouseenter', () => { hoverPart = p.id; });
+  div.addEventListener('mouseleave', () => { hoverPart = null; });
+  div.addEventListener('click', () => {
+    if (lockedPart === p.id) { clearHL(); }
+    else { clearHL(); lockedPart = p.id; div.classList.add('active'); }
+  });
+  partListEl.appendChild(div);
+});
+
+requestAnimationFrame(render);
+</script>
+</body>
+</html>

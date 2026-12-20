@@ -179,7 +179,11 @@
   }
   .badge-r { background: rgba(224,123,60,0.22); color: #ff9c59; border: 1px solid rgba(224,123,60,0.5); }
   .badge-s { background: rgba(242,193,107,0.2); color: #ffd77a; border: 1px solid rgba(242,193,107,0.45); }
+  .badge-b { background: rgba(46,230,170,0.18); color: #4dffbf; border: 1px solid rgba(46,230,170,0.5); }
   .rod-len { font-family: Consolas, monospace; color: #76c7ff; white-space: nowrap; }
+  .rod-item.bent-item { flex-direction: column; align-items: stretch; gap: 3px; }
+  .bent-row-top { display: flex; justify-content: space-between; align-items: center; }
+  .bent-segs { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 10.5px; color: #ffe082; padding-left: 34px; line-height: 1.3; }
 
   .hint {
     font-size: 11px;
@@ -240,6 +244,11 @@
     <div class="card">
       <h2>铜棒清单（点击/悬停高亮） <span style="font-size:11px;color:#76c7ff;cursor:pointer;" onclick="clearHighlight()">清除高亮</span></h2>
       <div class="rod-list" id="rod-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>20cm 免焊弯折件（悬停高亮） <span style="font-size:11px;color:#4dffbf;cursor:pointer;" onclick="clearHighlight()">清除高亮</span></h2>
+      <div class="rod-list" id="bent-list"></div>
     </div>
 
     <div class="card">
@@ -389,6 +398,142 @@ const WELDED_NUTS = [
   { p: [ W/2, SMALL_Y, SMALL_Z], tag: '右小链轮 M3螺母' },
 ];
 
+// ==================== 2B. 20cm 连续弯折铜棒（免切断/免焊转角） ====================
+function makeCirclePts(cx, cy, cz, r, segs, plane) {
+  const pts = [];
+  for (let i = 0; i <= segs; i++) {
+    const a = (2 * Math.PI * i) / segs;
+    if (plane === 'xy') {
+      pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a), cz]);
+    } else {
+      const z = cz + r * Math.sin(a);
+      pts.push([cx + r * Math.cos(a), frontY(z), z]);
+    }
+  }
+  return pts;
+}
+
+const BENT_CATALOG = [
+  {
+    id: 'B1', name: '侧框上拱(零切割)', len: '19.8cm × 2',
+    segsSummary: '各段: 5.4 → 6.2 → 8.2 cm（零重叠）',
+    desc: '一根20cm棒连续弯出：前15°斜柱(5.4)→折75°→顶纵梁(6.2)→折90°→后通柱(8.2)，左右各1根',
+    paths: [
+      [[-W/2, -L/2, Z_WAIST], [-W/2, Y_TOP_FRONT, Z_TOP], [-W/2, L/2, Z_TOP], [-W/2, L/2, 0]],
+      [[ W/2, -L/2, Z_WAIST], [ W/2, Y_TOP_FRONT, Z_TOP], [ W/2, L/2, Z_TOP], [ W/2, L/2, 0]],
+    ],
+    bends: [
+      { p: [-W/2, Y_TOP_FRONT, Z_TOP], lbl: '折75°' }, { p: [-W/2, L/2, Z_TOP], lbl: '折90°' },
+      { p: [ W/2, Y_TOP_FRONT, Z_TOP], lbl: '折75°' }, { p: [ W/2, L/2, Z_TOP], lbl: '折90°' },
+    ],
+    segLabels: [
+      { p: [ W/2, (-L/2 + Y_TOP_FRONT)/2, (Z_WAIST + Z_TOP)/2], lbl: '5.4cm' },
+      { p: [ W/2, (Y_TOP_FRONT + L/2)/2, Z_TOP], lbl: '6.2cm' },
+      { p: [ W/2, L/2, Z_TOP/2], lbl: '8.2cm' },
+      { p: [-W/2, (-L/2 + Y_TOP_FRONT)/2, (Z_WAIST + Z_TOP)/2], lbl: '5.4cm' },
+      { p: [-W/2, (Y_TOP_FRONT + L/2)/2, Z_TOP], lbl: '6.2cm' },
+      { p: [-W/2, L/2, Z_TOP/2], lbl: '8.2cm' },
+    ],
+  },
+  {
+    id: 'B2', name: '侧框下C框', len: '18.2cm × 2',
+    segsSummary: '各段: 7.6 → 3.0 → 7.6 cm（零重叠）',
+    desc: '一根20cm棒弯出：底纵梁(7.6)→折90°→前下柱(3.0)→折90°→腰纵梁(7.6)，左右各1根',
+    paths: [
+      [[-W/2, L/2, 0], [-W/2, -L/2, 0], [-W/2, -L/2, Z_WAIST], [-W/2, L/2, Z_WAIST]],
+      [[ W/2, L/2, 0], [ W/2, -L/2, 0], [ W/2, -L/2, Z_WAIST], [ W/2, L/2, Z_WAIST]],
+    ],
+    bends: [
+      { p: [-W/2, -L/2, 0], lbl: '折90°' }, { p: [-W/2, -L/2, Z_WAIST], lbl: '折90°' },
+      { p: [ W/2, -L/2, 0], lbl: '折90°' }, { p: [ W/2, -L/2, Z_WAIST], lbl: '折90°' },
+    ],
+    segLabels: [
+      { p: [ W/2, 0, 0], lbl: '7.6cm' },
+      { p: [ W/2, -L/2, Z_WAIST/2], lbl: '3.0cm' },
+      { p: [ W/2, 0, Z_WAIST], lbl: '7.6cm' },
+      { p: [-W/2, 0, 0], lbl: '7.6cm' },
+      { p: [-W/2, -L/2, Z_WAIST/2], lbl: '3.0cm' },
+      { p: [-W/2, 0, Z_WAIST], lbl: '7.6cm' },
+    ],
+  },
+  {
+    id: 'B3', name: '顶前+帽檐闭环', len: '18.4cm × 1',
+    segsSummary: '各段: 8.4 → 0.8 → 8.4 → 0.8 cm',
+    desc: '一根20cm棒折4个90°闭环：顶前梁(8.4)+帽檐前伸(0.8)+前沿(8.4)+回边(0.8)，仅1个焊口，零重叠',
+    paths: [
+      [[-W/2, Y_TOP_FRONT, Z_TOP], [W/2, Y_TOP_FRONT, Z_TOP], [W/2, Y_TOP_FRONT - VISOR_EXT, Z_TOP], [-W/2, Y_TOP_FRONT - VISOR_EXT, Z_TOP], [-W/2, Y_TOP_FRONT, Z_TOP]],
+    ],
+    bends: [
+      { p: [ W/2, Y_TOP_FRONT, Z_TOP], lbl: '折90°' },
+      { p: [ W/2, Y_TOP_FRONT - VISOR_EXT, Z_TOP], lbl: '折90°' },
+      { p: [-W/2, Y_TOP_FRONT - VISOR_EXT, Z_TOP], lbl: '折90°' },
+    ],
+    segLabels: [
+      { p: [0, Y_TOP_FRONT, Z_TOP], lbl: '8.4cm' },
+      { p: [W/2, Y_TOP_FRONT - VISOR_EXT/2, Z_TOP], lbl: '0.8cm' },
+      { p: [0, Y_TOP_FRONT - VISOR_EXT, Z_TOP], lbl: '8.4cm' },
+      { p: [-W/2, Y_TOP_FRONT - VISOR_EXT/2, Z_TOP], lbl: '0.8cm' },
+    ],
+  },
+  {
+    id: 'B4', name: '中梁+喇叭L形(对称)', len: '6.45cm × 2',
+    segsSummary: '各段: 2.75 → 3.7 cm（1根切2个L形）',
+    desc: '1根20cm棒切出左右2个L形：侧中梁(2.75)→折90°→喇叭纵托杆(3.7)，直抵底前梁，每段仅1根零重叠',
+    paths: [
+      [[-W/2, -1, 0], [-14.5, -1, 0], [-14.5, -L/2, 0]],
+      [[ W/2, -1, 0], [ 14.5, -1, 0], [ 14.5, -L/2, 0]],
+    ],
+    bends: [
+      { p: [-14.5, -1, 0], lbl: '折90°' },
+      { p: [ 14.5, -1, 0], lbl: '折90°' },
+    ],
+    segLabels: [
+      { p: [(-W/2 - 14.5)/2, -1, 0], lbl: '2.75cm' },
+      { p: [-14.5, (-1 - L/2)/2, 0], lbl: '3.7cm' },
+      { p: [(W/2 + 14.5)/2, -1, 0], lbl: '2.75cm' },
+      { p: [ 14.5, (-1 - L/2)/2, 0], lbl: '3.7cm' },
+    ],
+  },
+  {
+    id: 'B5', name: '麦阵环+前脚(零切)', len: '20.0cm × 1',
+    segsSummary: '各段: 1.2 → Ø5.6环(17.6) → 1.2 cm',
+    desc: '一根20cm棒整根不切：前左脚(1.2)→绕Ø5.5cm圆柱弯圆(17.6)→前右脚(1.2)，零重叠',
+    paths: [
+      [[-W/2, Y_TOP_FRONT, Z_TOP], [-20, MIC_CY - 20, Z_TOP + 2]],
+      [makeCirclePts(0, MIC_CY, Z_TOP + 2, MIC_R, 28, 'xy')][0],
+      [[20, MIC_CY - 20, Z_TOP + 2], [W/2, Y_TOP_FRONT, Z_TOP]],
+    ],
+    bends: [
+      { p: [-20, MIC_CY - 20, Z_TOP + 2], lbl: '弯圆' },
+      { p: [ 20, MIC_CY - 20, Z_TOP + 2], lbl: '弯直' },
+    ],
+    segLabels: [
+      { p: [(-W/2 - 20)/2, (Y_TOP_FRONT + MIC_CY - 20)/2, Z_TOP + 1], lbl: '1.2cm' },
+      { p: [0, MIC_CY + MIC_R, Z_TOP + 2], lbl: '圆环17.6cm(Ø5.6)' },
+      { p: [(W/2 + 20)/2, (Y_TOP_FRONT + MIC_CY - 20)/2, Z_TOP + 1], lbl: '1.2cm' },
+    ],
+  },
+  {
+    id: 'B6', name: '镜头一笔眼镜框', len: '12.2cm × 1',
+    segsSummary: '各段: 3.4 → Ø1.7环(5.4) → 3.4 cm',
+    desc: '一根棒一笔弯成：左横撑(3.4)→绕Ø1.6cm笔杆1圈(5.4)→右横撑(3.4)，免焊圆环且零重叠',
+    paths: [
+      [[-W/2, frontY(42), 42], [-8.5, frontY(42), 42]],
+      makeCirclePts(0, 0, 42, 8.5, 20, 'front'),
+      [[8.5, frontY(42), 42], [W/2, frontY(42), 42]],
+    ],
+    bends: [
+      { p: [-8.5, frontY(42), 42], lbl: '绕1圈' },
+      { p: [ 8.5, frontY(42), 42], lbl: '伸直' },
+    ],
+    segLabels: [
+      { p: [(-W/2 - 8.5)/2, frontY(42), 42], lbl: '3.4cm' },
+      { p: [0, frontY(50.5), 50.5], lbl: '圆环5.4cm(Ø1.7)' },
+      { p: [(W/2 + 8.5)/2, frontY(42), 42], lbl: '3.4cm' },
+    ],
+  },
+];
+
 // ==================== 3. 交互状态与相机 ====================
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
@@ -402,6 +547,8 @@ let autoRotate = true;
 let explodeVal = 0;   // 0..1
 let highlightId = null;
 let lockedHighlight = null;
+let bentHighlightId = null;
+let lockedBentHighlight = null;
 
 function resize() {
   const wrap = document.getElementById('canvas-wrap');
@@ -666,6 +813,7 @@ function render(time) {
   const showLabels = document.getElementById('chk-labels').checked;
 
   const activeHL = highlightId || lockedHighlight;
+  const activeBentHL = bentHighlightId || lockedBentHighlight;
   const ex = explodeVal; // 0..1
 
   // 1. Copper Rods
@@ -681,6 +829,54 @@ function render(time) {
       labelsToDraw.push({ id: r.id, type: r.type, p: r.labelPos, isHL });
     }
   });
+
+  // 1B. Highlighted 20cm continuous-bend rod overlay (免焊折弯整根高亮)
+  const bentBadgesToDraw = [];
+  const bentSegLabelsToDraw = [];
+  if (activeBentHL) {
+    const bItem = BENT_CATALOG.find(x => x.id === activeBentHL);
+    if (bItem) {
+      const pulse = 0.5 + 0.5 * Math.sin((time || 0) * 0.008);
+      bItem.paths.forEach(poly => {
+        for (let i = 0; i < poly.length - 1; i++) {
+          pushRod3D(drawables, poly[i], poly[i + 1], 1.45, '#00ffaa', false);
+          // Also draw bright neon mint overlay directly
+          const a = poly[i], b = poly[i + 1];
+          const len = Math.hypot(b[0]-a[0], b[1]-a[1], b[2]-a[2]);
+          const steps = Math.max(1, Math.ceil(len / 12));
+          for (let k = 0; k < steps; k++) {
+            const t0 = k / steps, t1 = (k + 1) / steps;
+            const s0 = project([a[0]+(b[0]-a[0])*t0, a[1]+(b[1]-a[1])*t0, a[2]+(b[2]-a[2])*t0]);
+            const s1 = project([a[0]+(b[0]-a[0])*t1, a[1]+(b[1]-a[1])*t1, a[2]+(b[2]-a[2])*t1]);
+            if (!s0 || !s1) continue;
+            const w = Math.max(3.2, 3.0 * ((s0.scale + s1.scale) * 0.5));
+            drawables.push({
+              z: (s0.z + s1.z) * 0.5 - 2.0,
+              draw: () => {
+                ctx.save();
+                ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(s1.x, s1.y);
+                ctx.strokeStyle = `rgba(0, 255, 170, ${0.32 + pulse * 0.28})`;
+                ctx.lineWidth = w + 5;
+                ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(s1.x, s1.y);
+                ctx.strokeStyle = '#2bffb8';
+                ctx.lineWidth = w;
+                ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(s1.x, s1.y);
+                ctx.strokeStyle = '#e5fff6';
+                ctx.lineWidth = Math.max(1.0, w * 0.32);
+                ctx.stroke();
+                ctx.restore();
+              }
+            });
+          }
+        }
+      });
+      bItem.bends.forEach(bd => bentBadgesToDraw.push(bd));
+      if (bItem.segLabels) bItem.segLabels.forEach(sl => bentSegLabelsToDraw.push(sl));
+    }
+  }
 
   // 2. PCB + 4 M3x20 Brass Standoffs
   if (showPcb) {
@@ -885,6 +1081,60 @@ function render(time) {
     ctx.restore();
   }
 
+  // 7B. Bent-corner angle markers & per-segment length labels overlay
+  if (bentBadgesToDraw.length > 0) {
+    ctx.save();
+    ctx.font = 'bold 11px "Microsoft YaHei", Consolas, sans-serif';
+    bentBadgesToDraw.forEach(bd => {
+      const s = project(bd.p);
+      if (!s) return;
+      // White glowing corner ring
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 6.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#00d98e';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      // Angle pill above corner
+      const tw = ctx.measureText(bd.lbl).width + 10;
+      ctx.fillStyle = 'rgba(7, 36, 28, 0.94)';
+      ctx.strokeStyle = '#4dffbf';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(s.x - tw/2, s.y - 26, tw, 17, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#7affd1';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(bd.lbl, s.x, s.y - 17.5);
+    });
+    ctx.restore();
+  }
+
+  if (bentSegLabelsToDraw.length > 0) {
+    ctx.save();
+    ctx.font = 'bold 11.5px Consolas, "Microsoft YaHei", monospace';
+    bentSegLabelsToDraw.forEach(sl => {
+      const s = project(sl.p);
+      if (!s) return;
+      const tw = ctx.measureText(sl.lbl).width + 10;
+      ctx.fillStyle = 'rgba(34, 24, 6, 0.94)';
+      ctx.strokeStyle = '#ffd54f';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.roundRect(s.x - tw/2, s.y - 9, tw, 18, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffe57f';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(sl.lbl, s.x, s.y);
+    });
+    ctx.restore();
+  }
+
   requestAnimationFrame(render);
 }
 
@@ -957,10 +1207,12 @@ document.getElementById('explode').addEventListener('input', e => {
 function clearHighlight() {
   lockedHighlight = null;
   highlightId = null;
+  lockedBentHighlight = null;
+  bentHighlightId = null;
   document.querySelectorAll('.rod-item').forEach(el => el.classList.remove('active'));
 }
 
-// Populate rod list
+// Populate straight rod list
 const rodListEl = document.getElementById('rod-list');
 ROD_CATALOG.forEach(item => {
   const div = document.createElement('div');
@@ -973,7 +1225,7 @@ ROD_CATALOG.forEach(item => {
     </div>
     <span class="rod-len">${item.len}</span>
   `;
-  div.addEventListener('mouseenter', () => { highlightId = item.id; });
+  div.addEventListener('mouseenter', () => { highlightId = item.id; bentHighlightId = null; });
   div.addEventListener('mouseleave', () => { highlightId = null; });
   div.addEventListener('click', () => {
     if (lockedHighlight === item.id) {
@@ -985,6 +1237,36 @@ ROD_CATALOG.forEach(item => {
     }
   });
   rodListEl.appendChild(div);
+});
+
+// Populate 20cm continuous-bend (免焊折弯) list
+const bentListEl = document.getElementById('bent-list');
+BENT_CATALOG.forEach(item => {
+  const div = document.createElement('div');
+  div.className = 'rod-item bent-item';
+  div.title = item.desc;
+  div.innerHTML = `
+    <div class="bent-row-top">
+      <div>
+        <span class="badge badge-b">${item.id}</span>
+        <span>${item.name}</span>
+      </div>
+      <span class="rod-len">${item.len}</span>
+    </div>
+    <div class="bent-segs">${item.segsSummary}</div>
+  `;
+  div.addEventListener('mouseenter', () => { bentHighlightId = item.id; highlightId = null; });
+  div.addEventListener('mouseleave', () => { bentHighlightId = null; });
+  div.addEventListener('click', () => {
+    if (lockedBentHighlight === item.id) {
+      clearHighlight();
+    } else {
+      clearHighlight();
+      lockedBentHighlight = item.id;
+      div.classList.add('active');
+    }
+  });
+  bentListEl.appendChild(div);
 });
 
 requestAnimationFrame(render);

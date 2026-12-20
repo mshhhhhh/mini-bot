@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1380 920" width="1380" height="920">
+  <defs>
+    <style>
+      .bg { fill: #0d121a; }
+      .panel { fill: #141b26; stroke: #263347; stroke-width: 1.5; rx: 10; }
+      .title { fill: #f4f7fb; font-family: "Microsoft YaHei", "Segoe UI", sans-serif; font-size: 20px; font-weight: bold; }
+      .subtitle { fill: #98aec8; font-family: "Microsoft YaHei", "Segoe UI", sans-serif; font-size: 13px; }
+      .ptitle { fill: #f2b47e; font-family: "Microsoft YaHei", "Segoe UI", sans-serif; font-size: 15px; font-weight: bold; }
+      .txt { fill: #d4dfec; font-family: "Microsoft YaHei", "Segoe UI", sans-serif; font-size: 12px; }
+      .small { fill: #9cb0c7; font-family: "Microsoft YaHei", "Segoe UI", sans-serif; font-size: 11px; }
+      .mono { fill: #e6edf3; font-family: "Consolas", "Microsoft YaHei", monospace; font-size: 11.5px; font-weight: bold; }
+      .bend-dot { fill: #ffffff; stroke: #0d121a; stroke-width: 1.6; }
+      .leader { stroke: #6a829e; stroke-width: 1; stroke-dasharray: 2,2; fill: none; }
+      .ruler-bg { fill: #1d2736; stroke: #33455e; stroke-width: 1; rx: 3; }
+      .waste { fill: rgba(255,255,255,0.08); stroke: #5a6d85; stroke-dasharray: 3,2; }
+    </style>
+  </defs>
+  <rect class="bg" x="0" y="0" width="1380" height="920"/>
+  <text class="title" x="26" y="36">MiniBot 20 cm 铜棒「整根连续弯折」省焊点方案（总计仅需 14 根 20 cm 铜棒）</text>
+  <text class="subtitle" x="26" y="58">同一种颜色 = 同一根 20 cm 铜棒连续弯折成型（白圆点 = 弯折点，无需切断）| 焊点数量减少 60%，自带 90°/15° 垂直刚度</text>
+  <rect class="panel" x="24" y="74" width="700" height="824"/>
+  <text class="ptitle" x="42" y="102">① 3D 连续弯折结构总装图（按颜色区分每根 20 cm 铜棒）</text>
+  <rect class="panel" x="744" y="74" width="612" height="824"/>
+  <text class="ptitle" x="762" y="102">② 20 cm 铜棒打点弯折刻度表（照刻度用记号笔画点，尖嘴钳一折成型）</text>
+  <polyline points="114.0,665.0 441.6,588.8" fill="none" stroke="#0b0f15" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6,4"/>
+  <polyline points="114.0,665.0 441.6,588.8" fill="none" stroke="#6b7d94" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6,4"/>
+  <polyline points="306.4,771.2 634.0,695.0" fill="none" stroke="#0b0f15" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6,4"/>
+  <polyline points="306.4,771.2 634.0,695.0" fill="none" stroke="#6b7d94" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6,4"/>
+  <polyline points="114.0,534.8 441.6,458.5" fill="none" stroke="#0b0f15" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6,4"/>
+  <polyline points="114.0,534.8 441.6,458.5" fill="none" stroke="#6b7d94" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6,4"/>
+  <polyline points="306.4,641.0 634.0,564.8" fill="none" stroke="#0b0f15" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6,4"/>
+  <polyline points="306.4,641.0 634.0,564.8" fill="none" stroke="#6b7d94" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6,4"/>
+  <polyline points="306.4,415.3 634.0,339.0" fill="none" stroke="#0b0f15" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6,4"/>
+  <polyline points="306.4,415.3 634.0,339.0" fill="none" stroke="#6b7d94" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6,4"/>
+  <polyline points="130.4,674.1 458.0,597.9" fill="none" stroke="#0b0f15" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6,4"/>
+  <polyline points="130.4,674.1 458.0,597.9" fill="none" stroke="#6b7d94" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6,4"/>
+  <polyline points="290.0,762.1 617.6,685.9" fill="none" stroke="#0b0f15" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6,4"/>
+  <polyline points="290.0,762.1 617.6,685.9" fill="none" stroke="#6b7d94" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6,4"/>
+  <polyline points="243.1,736.3 570.7,660.0" fill="none" stroke="#0b0f15" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6,4"/>
+  <polyline points="243.1,736.3 570.7,660.0" fill="none" stroke="#6b7d94" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6,4"/>
+  <polyline points="147.4,340.5 475.0,264.3" fill="none" stroke="#0b0f15" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6,4"/>
+  <polyline points="147.4,340.5 475.0,264.3" fill="none" stroke="#6b7d94" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6,4"/>
+  <polyline points="129.7,443.6 457.2,367.3" fill="none" stroke="#0b0f15" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6,4"/>
+  <polyline points="129.7,443.6 457.2,367.3" fill="none" stroke="#6b7d94" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6,4"/>
+  <polyline points="207.7,716.7 314.9,691.8 221.2,640.1" fill="none" stroke="#0b0f15" stroke-width="6.0" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="207.7,716.7 314.9,691.8 221.2,640.1" fill="none" stroke="#3ba7ff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle class="bend-dot" cx="314.9" cy="691.8" r="4.2"/>
+  <polyline points="535.3,640.5 428.0,665.4 334.3,613.7" fill="none" stroke="#0b0f15" stroke-width="6.0" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="535.3,640.5 428.0,665.4 334.3,613.7" fill="none" stroke="#3ba7ff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle class="bend-dot" cx="428.0" cy="665.4" r="4.2"/>
+  <polyline points="306.4,771.2 114.0,665.0 114.0,534.8 306.4,641.0" fill="none" stroke="#0b0f15" stroke-width="6.6000000000000005" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="306.4,771.2 114.0,665.0 114.0,534.8 306.4,641.0" fill="none" stroke="#ffb020" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle class="bend-dot" cx="114.0" cy="665.0" r="4.2"/>
+  <circle class="bend-dot" cx="114.0" cy="534.8" r="4.2"/>
+  <polyline points="114.0,534.8 149.4,328.6 306.4,415.3 306.4,771.2" fill="none" stroke="#0b0f15" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="114.0,534.8 149.4,328.6 306.4,415.3 306.4,771.2" fill="none" stroke="#ff6b4a" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle class="bend-dot" cx="149.4" cy="328.6" r="4.2"/>
+  <circle class="bend-dot" cx="306.4" cy="415.3" r="4.2"/>
+  <polyline points="122.2,487.2 252.8,456.8 256.2,446.0 262.5,435.5 271.1,426.3 281.2,419.4 291.7,415.4 301.7,414.6 310.1,417.3 316.2,423.0 319.3,431.3 319.1,441.4 315.7,452.2 309.4,462.6 300.7,471.8 290.7,478.7 280.1,482.8 270.2,483.5 261.8,480.9 255.7,475.1 252.6,466.8 252.8,456.8 449.7,411.0" fill="none" stroke="#0b0f15" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="122.2,487.2 252.8,456.8 256.2,446.0 262.5,435.5 271.1,426.3 281.2,419.4 291.7,415.4 301.7,414.6 310.1,417.3 316.2,423.0 319.3,431.3 319.1,441.4 315.7,452.2 309.4,462.6 300.7,471.8 290.7,478.7 280.1,482.8 270.2,483.5 261.8,480.9 255.7,475.1 252.6,466.8 252.8,456.8 449.7,411.0" fill="none" stroke="#ff77c8" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="149.4,328.6 477.0,252.4 456.8,241.2 129.2,317.4 149.4,328.6" fill="none" stroke="#0b0f15" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="149.4,328.6 477.0,252.4 456.8,241.2 129.2,317.4 149.4,328.6" fill="none" stroke="#ffe047" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle class="bend-dot" cx="477.0" cy="252.4" r="4.2"/>
+  <circle class="bend-dot" cx="456.8" cy="241.2" r="4.2"/>
+  <circle class="bend-dot" cx="129.2" cy="317.4" r="4.2"/>
+  <polyline points="149.4,328.6 264.4,315.4 273.6,305.5 288.7,296.6 309.0,289.1 333.5,283.4 360.9,279.8 389.8,278.5 418.8,279.5 446.5,282.8 471.4,288.2 492.3,295.5 508.2,304.3 518.2,314.1 521.9,324.4 519.1,334.8 509.9,344.7 494.7,353.7 474.4,361.2 450.0,366.9 422.6,370.5 393.7,371.8 364.7,370.8 337.0,367.5 312.1,362.0 291.2,354.8 275.3,346.0 265.2,336.2 261.5,325.8 264.4,315.4 477.0,252.4" fill="none" stroke="#0b0f15" stroke-width="5.800000000000001" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="149.4,328.6 264.4,315.4 273.6,305.5 288.7,296.6 309.0,289.1 333.5,283.4 360.9,279.8 389.8,278.5 418.8,279.5 446.5,282.8 471.4,288.2 492.3,295.5 508.2,304.3 518.2,314.1 521.9,324.4 519.1,334.8 509.9,344.7 494.7,353.7 474.4,361.2 450.0,366.9 422.6,370.5 393.7,371.8 364.7,370.8 337.0,367.5 312.1,362.0 291.2,354.8 275.3,346.0 265.2,336.2 261.5,325.8 264.4,315.4 477.0,252.4" fill="none" stroke="#2ee6e6" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="634.0,695.0 441.6,588.8 441.6,458.5 634.0,564.8" fill="none" stroke="#0b0f15" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="634.0,695.0 441.6,588.8 441.6,458.5 634.0,564.8" fill="none" stroke="#ffb020" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle class="bend-dot" cx="441.6" cy="588.8" r="4.2"/>
+  <circle class="bend-dot" cx="441.6" cy="458.5" r="4.2"/>
+  <polyline points="441.6,458.5 477.0,252.4 634.0,339.0 634.0,695.0" fill="none" stroke="#0b0f15" stroke-width="7.0" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="441.6,458.5 477.0,252.4 634.0,339.0 634.0,695.0" fill="none" stroke="#ff6b4a" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle class="bend-dot" cx="477.0" cy="252.4" r="4.2"/>
+  <circle class="bend-dot" cx="634.0" cy="339.0" r="4.2"/>
+  <polyline points="441.6,516.3 634.0,687.6" fill="none" stroke="#0b0f15" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="441.6,516.3 634.0,687.6" fill="none" stroke="#a8b7c9" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>
+  <line class="leader" x1="634.0" y1="460.6" x2="682.0" y2="450.6"/>
+  <text font-family="Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#ff6b4a" x="686.0" y="454.6">B1 侧上拱 (19.8cm整根不切)</text>
+  <line class="leader" x1="537.8" y1="641.9" x2="595.8" y2="676.9"/>
+  <text font-family="Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#ffb020" x="599.8" y="680.9">B2 侧下C框 (18.2cm)</text>
+  <line class="leader" x1="293.0" y1="279.3" x2="183.0" y2="234.3"/>
+  <text font-family="Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#ffe047" x="39.0" y="238.3">B3 顶前梁+帽檐闭环 (18.4cm)</text>
+  <line class="leader" x1="462.6" y1="364.3" x2="497.6" y2="316.3"/>
+  <text font-family="Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#2ee6e6" x="501.6" y="320.3">B5 麦阵圆环+前脚 (20cm整根)</text>
+  <line class="leader" x1="285.9" y1="449.1" x2="140.9" y2="471.1"/>
+  <text font-family="Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#ff77c8" x="4.1" y="475.1">B6 镜头一笔眼镜框 (12.2cm)</text>
+  <line class="leader" x1="379.9" y1="638.9" x2="264.9" y2="710.9"/>
+  <text font-family="Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#3ba7ff" x="84.9" y="714.9">B4 左右对称L形喇叭+中梁 (6.45cm×2)</text>
+  <line class="leader" x1="578.3" y1="638.2" x2="643.3" y2="650.2"/>
+  <text font-family="Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#a8b7c9" x="647.3" y="654.2">C6 履带斜撑 (7.8cm×2)</text>
+  <text class="small" x="42" y="848">● 白色圆点 = 铜棒连续弯折角（全车严格每段仅 1 根铜棒，100% 零重叠！）</text>
+  <text class="small" x="42" y="870">● 灰色虚线 = 5 根 20cm 铜棒各切 1 刀得到的 10 根 8.4cm 独立直横梁（C1~C5）</text>
+  <text class="mono" x="768" y="128" fill="#ff6b4a">B1 × 2根</text>
+  <text class="txt" x="864" y="128">侧框上拱（前斜5.4 + 顶纵6.2 + 后通柱8.2）</text>
+  <text class="small" x="1183" y="128" fill="#76c7ff">总19.8cm · 零切割！</text>
+  <rect class="ruler-bg" x="768" y="138" width="540" height="20"/>
+  <rect x="768.0" y="140" width="145.8" height="16" fill="#ff6b4a" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="840.9" y="152">5.4</text>
+  <line x1="913.8" y1="136" x2="913.8" y2="160" stroke="#ffffff" stroke-width="2"/>
+  <text font-family="Consolas, Microsoft YaHei, sans-serif" font-size="10" fill="#ffe082" text-anchor="middle" x="913.8" y="171">75°(5.4)</text>
+  <rect x="913.8" y="140" width="167.4" height="16" fill="#ff6b4a" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="997.5" y="152">6.2</text>
+  <line x1="1081.2" y1="136" x2="1081.2" y2="160" stroke="#ffffff" stroke-width="2"/>
+  <text font-family="Consolas, Microsoft YaHei, sans-serif" font-size="10" fill="#ffe082" text-anchor="middle" x="1081.2" y="171">90°(11.6)</text>
+  <rect x="1081.2" y="140" width="221.4" height="16" fill="#ff6b4a" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="1191.9" y="152">8.2</text>
+  <rect class="waste" x="1302.6" y="140" width="5.4" height="16"/>
+  <text class="mono" x="768" y="202" fill="#ffb020">B2 × 2根</text>
+  <text class="txt" x="864" y="202">侧框下C框（底纵7.6 + 前下3.0 + 腰纵7.6）</text>
+  <text class="small" x="1183" y="202" fill="#76c7ff">总18.2cm · 剪去1.8cm</text>
+  <rect class="ruler-bg" x="768" y="212" width="540" height="20"/>
+  <rect x="768.0" y="214" width="205.2" height="16" fill="#ffb020" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="870.6" y="226">7.6</text>
+  <line x1="973.2" y1="210" x2="973.2" y2="234" stroke="#ffffff" stroke-width="2"/>
+  <text font-family="Consolas, Microsoft YaHei, sans-serif" font-size="10" fill="#ffe082" text-anchor="middle" x="973.2" y="245">90°(7.6)</text>
+  <rect x="973.2" y="214" width="81.0" height="16" fill="#ffb020" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="1013.7" y="226">3.0</text>
+  <line x1="1054.2" y1="210" x2="1054.2" y2="234" stroke="#ffffff" stroke-width="2"/>
+  <text font-family="Consolas, Microsoft YaHei, sans-serif" font-size="10" fill="#ffe082" text-anchor="middle" x="1054.2" y="245">90°(10.6)</text>
+  <rect x="1054.2" y="214" width="205.2" height="16" fill="#ffb020" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="1156.8" y="226">7.6</text>
+  <rect class="waste" x="1259.4" y="214" width="48.6" height="16"/>
+  <text font-family="Consolas, sans-serif" font-size="9.5" fill="#7c90a8" text-anchor="middle" x="1283.7" y="225">余1.8</text>
+  <text class="mono" x="768" y="276" fill="#ffe047">B3 × 1根</text>
+  <text class="txt" x="864" y="276">顶前梁+遮阳帽檐一体闭环（8.4+0.8+8.4+0.8）</text>
+  <text class="small" x="1183" y="276" fill="#76c7ff">总18.4cm · 1个焊口</text>
+  <rect class="ruler-bg" x="768" y="286" width="540" height="20"/>
+  <rect x="768.0" y="288" width="226.8" height="16" fill="#ffe047" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="881.4" y="300">8.4</text>
+  <line x1="994.8" y1="284" x2="994.8" y2="308" stroke="#ffffff" stroke-width="2"/>
+  <text font-family="Consolas, Microsoft YaHei, sans-serif" font-size="10" fill="#ffe082" text-anchor="middle" x="994.8" y="319">90°(8.4)</text>
+  <rect x="994.8" y="288" width="21.6" height="16" fill="#ffe047" fill-opacity="0.78" rx="2"/>
+  <line x1="1016.4" y1="284" x2="1016.4" y2="308" stroke="#ffffff" stroke-width="2"/>
+  <text font-family="Consolas, Microsoft YaHei, sans-serif" font-size="10" fill="#ffe082" text-anchor="middle" x="1016.4" y="319">90°(9.2)</text>
+  <rect x="1016.4" y="288" width="226.8" height="16" fill="#ffe047" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="1129.8" y="300">8.4</text>
+  <line x1="1243.2" y1="284" x2="1243.2" y2="308" stroke="#ffffff" stroke-width="2"/>
+  <text font-family="Consolas, Microsoft YaHei, sans-serif" font-size="10" fill="#ffe082" text-anchor="middle" x="1243.2" y="319">90°(17.6)</text>
+  <rect x="1243.2" y="288" width="21.6" height="16" fill="#ffe047" fill-opacity="0.78" rx="2"/>
+  <rect class="waste" x="1264.8" y="288" width="43.2" height="16"/>
+  <text font-family="Consolas, sans-serif" font-size="9.5" fill="#7c90a8" text-anchor="middle" x="1286.4" y="299">余1.6</text>
+  <text class="mono" x="768" y="350" fill="#3ba7ff">B4 × 1根</text>
+  <text class="txt" x="864" y="350">切2个对称L形：中梁2.75 + 喇叭纵杆3.7（×2）</text>
+  <text class="small" x="1183" y="350" fill="#76c7ff">总12.9cm · 零重叠</text>
+  <rect class="ruler-bg" x="768" y="360" width="540" height="20"/>
+  <rect x="768.0" y="362" width="74.2" height="16" fill="#3ba7ff" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="805.1" y="374">2.75</text>
+  <line x1="842.2" y1="358" x2="842.2" y2="382" stroke="#ffffff" stroke-width="2"/>
+  <text font-family="Consolas, Microsoft YaHei, sans-serif" font-size="10" fill="#ffe082" text-anchor="middle" x="842.2" y="393">90°(2.8)</text>
+  <rect x="842.2" y="362" width="99.9" height="16" fill="#3ba7ff" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="892.2" y="374">3.7</text>
+  <line x1="942.1" y1="358" x2="942.1" y2="382" stroke="#ff5555" stroke-width="2"/>
+  <text font-family="Consolas, Microsoft YaHei, sans-serif" font-size="10" fill="#ff7b72" text-anchor="middle" x="942.1" y="393">✂(6.5)</text>
+  <rect x="942.1" y="362" width="74.2" height="16" fill="#3ba7ff" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="979.3" y="374">2.75</text>
+  <line x1="1016.4" y1="358" x2="1016.4" y2="382" stroke="#ffffff" stroke-width="2"/>
+  <text font-family="Consolas, Microsoft YaHei, sans-serif" font-size="10" fill="#ffe082" text-anchor="middle" x="1016.4" y="393">90°(9.2)</text>
+  <rect x="1016.4" y="362" width="99.9" height="16" fill="#3ba7ff" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="1066.3" y="374">3.7</text>
+  <rect class="waste" x="1116.3" y="362" width="191.7" height="16"/>
+  <text font-family="Consolas, sans-serif" font-size="9.5" fill="#7c90a8" text-anchor="middle" x="1212.2" y="373">余7.1</text>
+  <text class="mono" x="768" y="424" fill="#2ee6e6">B5 × 1根</text>
+  <text class="txt" x="864" y="424">顶部ES7210圆环+前双脚（1.2 + Ø5.6环 + 1.2）</text>
+  <text class="small" x="1183" y="424" fill="#76c7ff">总20.0cm · 零切割！</text>
+  <rect class="ruler-bg" x="768" y="434" width="540" height="20"/>
+  <rect x="768.0" y="436" width="32.4" height="16" fill="#2ee6e6" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="784.2" y="448">1.2</text>
+  <line x1="800.4" y1="432" x2="800.4" y2="456" stroke="#ffffff" stroke-width="2"/>
+  <text font-family="Consolas, Microsoft YaHei, sans-serif" font-size="10" fill="#ffe082" text-anchor="middle" x="800.4" y="467">弯圆(1.2)</text>
+  <rect x="800.4" y="436" width="475.2" height="16" fill="#2ee6e6" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="1038.0" y="448">17.6</text>
+  <line x1="1275.6" y1="432" x2="1275.6" y2="456" stroke="#ffffff" stroke-width="2"/>
+  <text font-family="Consolas, Microsoft YaHei, sans-serif" font-size="10" fill="#ffe082" text-anchor="middle" x="1275.6" y="467">弯直(18.8)</text>
+  <rect x="1275.6" y="436" width="32.4" height="16" fill="#2ee6e6" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="1291.8" y="448">1.2</text>
+  <text class="mono" x="768" y="498" fill="#ff77c8">B6 × 1根</text>
+  <text class="txt" x="864" y="498">OV2640镜头一笔眼镜框（3.4 + Ø1.7环 + 3.4）</text>
+  <text class="small" x="1183" y="498" fill="#76c7ff">总12.2cm · 免焊圆环</text>
+  <rect class="ruler-bg" x="768" y="508" width="540" height="20"/>
+  <rect x="768.0" y="510" width="91.8" height="16" fill="#ff77c8" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="813.9" y="522">3.4</text>
+  <line x1="859.8" y1="506" x2="859.8" y2="530" stroke="#ffffff" stroke-width="2"/>
+  <text font-family="Consolas, Microsoft YaHei, sans-serif" font-size="10" fill="#ffe082" text-anchor="middle" x="859.8" y="541">绕笔1圈(3.4)</text>
+  <rect x="859.8" y="510" width="145.8" height="16" fill="#ff77c8" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="932.7" y="522">5.4</text>
+  <line x1="1005.6" y1="506" x2="1005.6" y2="530" stroke="#ffffff" stroke-width="2"/>
+  <text font-family="Consolas, Microsoft YaHei, sans-serif" font-size="10" fill="#ffe082" text-anchor="middle" x="1005.6" y="541">伸直(8.8)</text>
+  <rect x="1005.6" y="510" width="91.8" height="16" fill="#ff77c8" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="1051.5" y="522">3.4</text>
+  <rect class="waste" x="1097.4" y="510" width="210.6" height="16"/>
+  <text font-family="Consolas, sans-serif" font-size="9.5" fill="#7c90a8" text-anchor="middle" x="1202.7" y="521">余7.8</text>
+  <text class="mono" x="768" y="572" fill="#a8b7c9">C6 × 1根</text>
+  <text class="txt" x="864" y="572">履带斜撑7.8×2 + 麦阵后双脚2.2×2（切3刀）</text>
+  <text class="small" x="1183" y="572" fill="#76c7ff">总20.0cm · 0废料！</text>
+  <rect class="ruler-bg" x="768" y="582" width="540" height="20"/>
+  <rect x="768.0" y="584" width="210.6" height="16" fill="#a8b7c9" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="873.3" y="596">7.8</text>
+  <line x1="978.6" y1="580" x2="978.6" y2="604" stroke="#ff5555" stroke-width="2"/>
+  <text font-family="Consolas, Microsoft YaHei, sans-serif" font-size="10" fill="#ff7b72" text-anchor="middle" x="978.6" y="615">✂(7.8)</text>
+  <rect x="978.6" y="584" width="210.6" height="16" fill="#a8b7c9" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="1083.9" y="596">7.8</text>
+  <line x1="1189.2" y1="580" x2="1189.2" y2="604" stroke="#ff5555" stroke-width="2"/>
+  <text font-family="Consolas, Microsoft YaHei, sans-serif" font-size="10" fill="#ff7b72" text-anchor="middle" x="1189.2" y="615">✂(15.6)</text>
+  <rect x="1189.2" y="584" width="59.4" height="16" fill="#a8b7c9" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="1218.9" y="596">2.2</text>
+  <line x1="1248.6" y1="580" x2="1248.6" y2="604" stroke="#ff5555" stroke-width="2"/>
+  <text font-family="Consolas, Microsoft YaHei, sans-serif" font-size="10" fill="#ff7b72" text-anchor="middle" x="1248.6" y="615">✂(17.8)</text>
+  <rect x="1248.6" y="584" width="59.4" height="16" fill="#a8b7c9" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="1278.3" y="596">2.2</text>
+  <text class="mono" x="768" y="646" fill="#6b7d94">C1~C5 × 5根</text>
+  <text class="txt" x="864" y="646">10根8.4cm独立直横梁（每根20cm切1刀得2根）</text>
+  <text class="small" x="1183" y="646" fill="#76c7ff">含OLED上下轨/PCB梁/电池托</text>
+  <rect class="ruler-bg" x="768" y="656" width="540" height="20"/>
+  <rect x="768.0" y="658" width="226.8" height="16" fill="#6b7d94" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="881.4" y="670">8.4</text>
+  <line x1="994.8" y1="654" x2="994.8" y2="678" stroke="#ff5555" stroke-width="2"/>
+  <text font-family="Consolas, Microsoft YaHei, sans-serif" font-size="10" fill="#ff7b72" text-anchor="middle" x="994.8" y="689">✂(8.4)</text>
+  <rect x="994.8" y="658" width="226.8" height="16" fill="#6b7d94" fill-opacity="0.78" rx="2"/>
+  <text font-family="Consolas, sans-serif" font-size="10.5" font-weight="bold" fill="#0b1017" text-anchor="middle" x="1108.2" y="670">8.4</text>
+  <rect class="waste" x="1221.6" y="658" width="86.4" height="16"/>
+  <text font-family="Consolas, sans-serif" font-size="9.5" fill="#7c90a8" text-anchor="middle" x="1264.8" y="669">余3.2</text>
+  <line x1="768" y1="724" x2="1308" y2="724" stroke="#5c728c" stroke-width="1.2"/>
+  <line x1="768.0" y1="720" x2="768.0" y2="728" stroke="#5c728c" stroke-width="1.2"/>
+  <text class="small" text-anchor="middle" x="768.0" y="740">0cm</text>
+  <line x1="822.0" y1="720" x2="822.0" y2="728" stroke="#5c728c" stroke-width="1.2"/>
+  <text class="small" text-anchor="middle" x="822.0" y="740">2cm</text>
+  <line x1="876.0" y1="720" x2="876.0" y2="728" stroke="#5c728c" stroke-width="1.2"/>
+  <text class="small" text-anchor="middle" x="876.0" y="740">4cm</text>
+  <line x1="930.0" y1="720" x2="930.0" y2="728" stroke="#5c728c" stroke-width="1.2"/>
+  <text class="small" text-anchor="middle" x="930.0" y="740">6cm</text>
+  <line x1="984.0" y1="720" x2="984.0" y2="728" stroke="#5c728c" stroke-width="1.2"/>
+  <text class="small" text-anchor="middle" x="984.0" y="740">8cm</text>
+  <line x1="1038.0" y1="720" x2="1038.0" y2="728" stroke="#5c728c" stroke-width="1.2"/>
+  <text class="small" text-anchor="middle" x="1038.0" y="740">10cm</text>
+  <line x1="1092.0" y1="720" x2="1092.0" y2="728" stroke="#5c728c" stroke-width="1.2"/>
+  <text class="small" text-anchor="middle" x="1092.0" y="740">12cm</text>
+  <line x1="1146.0" y1="720" x2="1146.0" y2="728" stroke="#5c728c" stroke-width="1.2"/>
+  <text class="small" text-anchor="middle" x="1146.0" y="740">14cm</text>
+  <line x1="1200.0" y1="720" x2="1200.0" y2="728" stroke="#5c728c" stroke-width="1.2"/>
+  <text class="small" text-anchor="middle" x="1200.0" y="740">16cm</text>
+  <line x1="1254.0" y1="720" x2="1254.0" y2="728" stroke="#5c728c" stroke-width="1.2"/>
+  <text class="small" text-anchor="middle" x="1254.0" y="740">18cm</text>
+  <line x1="1308.0" y1="720" x2="1308.0" y2="728" stroke="#5c728c" stroke-width="1.2"/>
+  <text class="small" text-anchor="middle" x="1308.0" y="740">20cm</text>
+</svg>
