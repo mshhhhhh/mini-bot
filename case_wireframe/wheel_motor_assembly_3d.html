@@ -131,8 +131,8 @@
   <div id="canvas-wrap">
     <canvas id="c"></canvas>
     <div class="hud-top">
-      <h1>MiniBot 履带轮 × N20 电机连接 — 交互式 3D 装配图</h1>
-      <p>单侧完整传扭与限位结构（中心距 31.0mm · 高差 6.0mm · 内侧垫高 2.2mm 防磨）</p>
+      <h1>MiniBot 履带轮 × N20 电机连接 — 交互式 3D 装配图（法兰反装版）</h1>
+      <p>法兰凸台朝内适配 10mm 短轴 · 免原装连杆 · 前后轮共面 X=11.7mm（中心距 31.0mm · 高差 6.0mm）</p>
     </div>
     <div class="hud-bottom">
       <b>左键拖拽</b> 360°旋转 &nbsp;|&nbsp; <b>滚轮</b> 缩放 &nbsp;|&nbsp; <b>右键拖拽</b> 平移 &nbsp;|&nbsp; 拖动右侧 <b>沿轴向爆炸拆解</b> 看清串装顺序
@@ -166,7 +166,6 @@
       <div class="toggle-list">
         <label><input type="checkbox" id="chk-chain" checked> 金属履带链条</label>
         <label><input type="checkbox" id="chk-frame" checked> 铜棒侧壁骨架</label>
-        <label><input type="checkbox" id="chk-link" checked> 指尖陀螺连杆</label>
         <label><input type="checkbox" id="chk-labels" checked> 零件标注牌</label>
       </div>
     </div>
@@ -177,10 +176,10 @@
     </div>
 
     <div class="card">
-      <h2>装配核心原理（2 句话看懂）</h2>
+      <h2>装配核心原理（法兰反装 · 适配实拍零件）</h2>
       <div class="hint">
-        • <b>前大轮（主动）</b>：法兰联轴器靠<b>顶丝</b>锁死 N20 的 D 型轴，再用 <b>2 颗 M3 短螺丝/铜销</b>插进大轮的腰形镂空孔带动旋转（免焊锌合金）。<br>
-        • <b>后小轮（从动）</b>：M3×16 螺丝穿过焊在铜棒上的圆环锁死连杆，<b>白色尼龙轴套(6×3.2×4)</b>套在螺丝上，让小链轮顺滑空转不卡死！
+        • <b>前大轮（法兰反装在内侧）</b>：法兰<b>凸台朝内</b>套死 N20 的 10mm D型轴，<b>平面朝外</b>贴大链轮（中心 <b>X=11.7mm</b>）；2 颗 M3 螺丝从外侧穿腰形孔、内侧上黄铜螺母锁紧。<br>
+        • <b>后小轮（纯用你照片里的零件共面！）</b>：用 <b>2 颗白色尼龙管(4+4mm) + 1 片平垫片(0.5mm)</b> 刚好垫出 <b>8.5mm</b> 与前轮严格共面；再套 <b>第 3 颗白色尼龙管</b> 支撑小链轮空转 + <b>1 片外侧平垫片</b>，最后用 <b>1 颗 M3×16 螺丝从最外侧向内拧进</b>焊死在铜棒上的黄铜螺母（总长 15.4mm，严丝合缝！）。
       </div>
     </div>
   </div>
@@ -193,18 +192,18 @@ const BIG_Y = -9.0,  BIG_Z = 11.0, BIG_R = 14.8;
 const SML_Y = 21.41, SML_Z = 5.0,  SML_R = 9.2;
 
 const PARTS_CATALOG = [
-  { id: 'frame',   side: 'both',  color: '#e07b3c', name: '铜棒侧壁 + R8 斜撑', desc: 'X=0 平面，R8 斜撑直穿前大轮与后小轮轴心，后轮处焊 Ø3.2mm 铜环' },
-  { id: 'motor',   side: 'front', color: '#c4a145', name: 'N20 减速电机 + D型轴', desc: '装在框架内侧，金色减速箱+银色机身，Ø3mm D型轴向外伸出 10mm' },
+  { id: 'frame',   side: 'both',  color: '#e07b3c', name: '铜棒侧壁 + R8 斜撑', desc: 'X=0 平面，定死前后轮 31mm 中心距（无需原装连杆），后轮处焊 Ø3.2mm 铜环' },
+  { id: 'motor',   side: 'front', color: '#c4a145', name: 'N20 减速电机 + 10mm D型轴', desc: '装在框架内侧，Ø3mm D型轴向外伸出 10mm，直接插满法兰凸台' },
   { id: 'bracket', side: 'front', color: '#8f9eb3', name: 'N20 固定支架（U型/抱箍）', desc: '将 N20 减速电机夹紧固定在铜棒底框上（严禁直接焊电机壳）' },
-  { id: 'washers', side: 'both',  color: '#cfd8e3', name: '内侧 M3 平垫片（叠 2.2mm）', desc: '淘宝 M3×7×0.5 垫片叠 4~5 片，把履带向外垫开防刮铜棒' },
-  { id: 'link',    side: 'both',  color: '#5c6b7d', name: '指尖陀螺连杆支架', desc: '连接大/小轮中心(距31mm)，后端被 M3 螺丝锁死防止整轮甩飞' },
-  { id: 'big_whl', side: 'front', color: '#9eaab8', name: '15齿大链轮（带5腰形孔）', desc: '锌合金主动轮，内孔 Ø6mm，周围 5 个腰形孔用于接收法兰传扭' },
-  { id: 'flange',  side: 'front', color: '#4da6ff', name: 'Ø3mm 铝合金法兰联轴器', desc: '外径 Ø22mm，顶丝锁死 N20 D轴，2颗 M3 销钉插进大轮腰形孔传扭' },
-  { id: 'screw',   side: 'rear',  color: '#b8c4d4', name: 'M3×16 不锈钢长螺丝', desc: '从内侧穿过铜环、垫片、连杆与尼龙轴套，充当后轮固定心轴' },
-  { id: 'sleeve',  side: 'rear',  color: '#f5f8fc', name: '白色尼龙滑动轴套 (6×3.2×4)', desc: '关键件！套在 M3 螺丝上，外径 Ø6mm 撑住小链轮使其顺滑空转' },
-  { id: 'sml_whl', side: 'rear',  color: '#9eaab8', name: '9齿小链轮（从动空转）', desc: '套在白色尼龙轴套外圈，锁紧外侧螺母后依然丝滑旋转' },
-  { id: 'locknut', side: 'rear',  color: '#3b82f6', name: '外侧垫片 + M3 尼龙防松螺母', desc: '带蓝色尼龙防松圈，把连杆与轴套锁紧在铜棒侧壁上防松脱' },
-  { id: 'chain',   side: 'both',  color: '#6e7b8b', name: '8.5mm 金属履带链条', desc: '套在大小链轮外圈，底部水平贴地（离底框 6.5mm）' },
+  { id: 'flange',  side: 'front', color: '#4da6ff', name: 'Ø3mm 法兰联轴器（凸台朝内反装）', desc: '凸台朝内套死 10mm D轴并拧紧顶丝，大圆盘平面朝外贴大链轮，天然垫开不碰电机' },
+  { id: 'big_whl', side: 'front', color: '#9eaab8', name: '15齿大链轮（外侧平整）', desc: '紧贴法兰大圆盘外侧，2 颗 M3 螺丝从外侧穿腰形孔、内侧上黄铜螺母锁死' },
+  { id: 'drive_s', side: 'front', color: '#ffe082', name: '2颗 M3 传扭螺丝 + 黄铜螺母', desc: '螺丝头在大链轮外侧，黄铜螺母藏在法兰圆盘内侧（凸台留出充足空间，绝不顶电机）' },
+  { id: 'screw',   side: 'rear',  color: '#b8c4d4', name: 'M3×16 螺丝（从外向内拧入）', desc: '螺丝头在最外侧，螺杆穿过外垫片→3颗白色尼龙管+中垫片，正好咬满焊在铜棒上的黄铜螺母(15.4mm)' },
+  { id: 'washers', side: 'rear',  color: '#e8eef5', name: '内侧垫高：2颗白色尼龙管 + 1片平垫片', desc: '4mm + 4mm + 0.5mm = 8.5mm，将后小轮精准垫出到与前大轮同一平面（X=11.7mm）' },
+  { id: 'sleeve',  side: 'rear',  color: '#ffffff', name: '第3颗白色尼龙管 (6×3.2×4 轴套)', desc: '关键件！外径 Ø6mm 撑住 9 齿小链轮，长度 4mm 略厚于小轮，拧紧螺丝后依然顺滑空转' },
+  { id: 'sml_whl', side: 'rear',  color: '#9eaab8', name: '9齿小链轮（从动空转）', desc: '套在第 3 颗白色尼龙管外圈，与前大轮严格共面（X=11.7mm）' },
+  { id: 'locknut', side: 'rear',  color: '#e3b341', name: '外侧1片平垫片 + 焊死黄铜螺母', desc: '外侧 1 片平垫片挡住小轮防脱出；铜棒侧壁焊死 1 颗金色黄铜螺母（内侧可点滴胶水防松）' },
+  { id: 'chain',   side: 'both',  color: '#6e7b8b', name: '8.5mm 金属履带链条', desc: '套在共面的大小链轮外圈，底部水平贴地（离底框 6.5mm）' },
 ];
 
 // ==================== 2. 相机与交互 ====================
@@ -491,22 +490,21 @@ function render() {
 
   const showChain = document.getElementById('chk-chain').checked;
   const showFrame = document.getElementById('chk-frame').checked;
-  const showLink  = document.getElementById('chk-link').checked;
   const showLabels = document.getElementById('chk-labels').checked;
 
   // Axial explosion offsets along +X (outward) and -X (inward)
   const xMotor   = -ex * 12;
-  const xWasher  =  ex * 7;
-  const xLink    =  ex * 14;
-  const xWheel   =  ex * 24;
-  const xSleeve  =  ex * 19;
-  const xFlange  =  ex * 38;
-  const xLocknut =  ex * 36;
-  const xScrew   = -ex * 10;
+  const xFlange  =  ex * 14;
+  const xSpacer  =  ex * 12;
+  const xSleeve  =  ex * 24;
+  const xWheel   =  ex * 30;
+  const xDriveS  =  ex * 40;
+  const xOuterW  =  ex * 37;
+  const xScrew   =  ex * 45;
 
   // Dashed centerlines for front & rear shafts (always helpful!)
-  const fAxis0 = project([-28 + xMotor, BIG_Y, BIG_Z]), fAxis1 = project([22 + xFlange, BIG_Y, BIG_Z]);
-  const rAxis0 = project([-12 + xScrew, SML_Y, SML_Z]), rAxis1 = project([20 + xLocknut, SML_Y, SML_Z]);
+  const fAxis0 = project([-28 + xMotor, BIG_Y, BIG_Z]), fAxis1 = project([20 + xDriveS, BIG_Y, BIG_Z]);
+  const rAxis0 = project([-6, SML_Y, SML_Z]), rAxis1 = project([22 + xScrew, SML_Y, SML_Z]);
   if (fAxis0 && fAxis1) {
     ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(121,192,255,0.45)'; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(fAxis0.x, fAxis0.y); ctx.lineTo(fAxis1.x, fAxis1.y); ctx.stroke(); ctx.restore();
@@ -524,114 +522,85 @@ function render() {
     pushRod(drawables, 'frame', [0,  36, 0], [0,  36, 30], 1.1, '#e07b3c');   // Rear lower pillar
     // R8 diagonal track strut passing through (-9,11) & (+21.4,5)
     pushRod(drawables, 'frame', [0, -34, 16.0], [0, 36, 2.1], 1.15, '#f08c4b');
-    // Welded Ø3.2mm copper ring / brass nut at rear small sprocket (Y=21.4, Z=5)
-    pushCylX(drawables, 'frame', -1.2, 1.2, SML_Y, SML_Z, 3.2, 12, '#e3b341', '#7d5b10', 0.96);
+    // Welded M3 brass hex nut at rear small sprocket (Y=21.4, Z=5, X=-1.2..+1.2)
+    pushCylX(drawables, 'locknut', -1.2, 1.2, SML_Y, SML_Z, 3.2, 6, '#e3b341', '#7d5b10', 0.98);
+    labels.push({ id: 'locknut', p: [-2.5, SML_Y + 6, SML_Z + 5], text: '焊死的黄铜螺母' });
     labels.push({ id: 'frame', p: [0, 6, 30], text: '铜棒侧壁(R8斜撑)' });
   }
 
   // 2. N20 Motor + Bracket (Inside frame X < 0)
-  // Gearbox (gold/brass 9x12x10)
-  pushBox(drawables, 'motor', -10 + xMotor, BIG_Y - 6, BIG_Z - 5, -1 + xMotor, BIG_Y + 6, BIG_Z + 5, '#d4a438', '#7d5b10');
+  // Gearbox (gold/brass 9x12x10), front face at X = -1.2
+  pushBox(drawables, 'motor', -10.2 + xMotor, BIG_Y - 6, BIG_Z - 5, -1.2 + xMotor, BIG_Y + 6, BIG_Z + 5, '#d4a438', '#7d5b10');
   // Motor cylinder body (silver 15mm)
-  pushCylX(drawables, 'motor', -25 + xMotor, -10 + xMotor, BIG_Y, BIG_Z, 5.0, 14, '#aebbc9', '#576578');
+  pushCylX(drawables, 'motor', -25.2 + xMotor, -10.2 + xMotor, BIG_Y, BIG_Z, 5.0, 14, '#aebbc9', '#576578');
   // Black plastic endcap
-  pushCylX(drawables, 'motor', -27 + xMotor, -25 + xMotor, BIG_Y, BIG_Z, 4.8, 12, '#22272e', '#484f58');
-  // Ø3mm D-shaft extending outward (rotates!)
-  pushCylX(drawables, 'motor', -1 + xMotor, 10.5 + xMotor * 0.3, BIG_Y, BIG_Z, 1.5, 10, '#dce4ee', '#5c6b7d', 1.0, spinAngle);
-  labels.push({ id: 'motor', p: [-17 + xMotor, BIG_Y, BIG_Z + 7], text: 'N20 电机+Ø3 D轴' });
+  pushCylX(drawables, 'motor', -27.2 + xMotor, -25.2 + xMotor, BIG_Y, BIG_Z, 4.8, 12, '#22272e', '#484f58');
+  // Ø3mm D-shaft extending outward EXACTLY 10.0mm (-1.2 -> +8.8), rotates!
+  pushCylX(drawables, 'motor', -1.2 + xMotor, 8.8 + xMotor * 0.5, BIG_Y, BIG_Z, 1.5, 10, '#dce4ee', '#5c6b7d', 1.0, spinAngle);
+  labels.push({ id: 'motor', p: [-17 + xMotor, BIG_Y, BIG_Z + 7], text: 'N20电机+10mm D轴' });
 
   // N20 U-Bracket clamping gearbox to bottom rail
-  pushBox(drawables, 'bracket', -9 + xMotor, BIG_Y - 7.5, 0.8, -2 + xMotor, BIG_Y - 6.0, BIG_Z + 5.8, '#7b8a9e', '#c0ccd9', 0.92);
-  pushBox(drawables, 'bracket', -9 + xMotor, BIG_Y + 6.0, 0.8, -2 + xMotor, BIG_Y + 7.5, BIG_Z + 5.8, '#7b8a9e', '#c0ccd9', 0.92);
-  pushBox(drawables, 'bracket', -9 + xMotor, BIG_Y - 7.5, BIG_Z + 5.0, -2 + xMotor, BIG_Y + 7.5, BIG_Z + 6.2, '#7b8a9e', '#c0ccd9', 0.92);
-  labels.push({ id: 'bracket', p: [-5.5 + xMotor, BIG_Y - 7, 3], text: 'N20 U型支架' });
+  pushBox(drawables, 'bracket', -9.2 + xMotor, BIG_Y - 7.5, 0.8, -2.2 + xMotor, BIG_Y - 6.0, BIG_Z + 5.8, '#7b8a9e', '#c0ccd9', 0.92);
+  pushBox(drawables, 'bracket', -9.2 + xMotor, BIG_Y + 6.0, 0.8, -2.2 + xMotor, BIG_Y + 7.5, BIG_Z + 5.8, '#7b8a9e', '#c0ccd9', 0.92);
+  pushBox(drawables, 'bracket', -9.2 + xMotor, BIG_Y - 7.5, BIG_Z + 5.0, -2.2 + xMotor, BIG_Y + 7.5, BIG_Z + 6.2, '#7b8a9e', '#c0ccd9', 0.92);
+  labels.push({ id: 'bracket', p: [-5.7 + xMotor, BIG_Y - 7, 3], text: 'N20 U型支架' });
 
-  // 3. Inner 2.2mm Anti-Rub Washers (Front & Rear)
-  pushCylX(drawables, 'washers', 1.0 + xWasher, 3.2 + xWasher, BIG_Y, BIG_Z, 3.6, 12, '#d5dde6', '#69778a');
-  pushCylX(drawables, 'washers', 1.0 + xWasher, 3.2 + xWasher, SML_Y, SML_Z, 3.6, 12, '#d5dde6', '#69778a');
-  labels.push({ id: 'washers', p: [2.1 + xWasher, BIG_Y, BIG_Z - 7], text: 'M3垫片×4(厚2.2mm)' });
-
-  // 4. Connecting Link Bar (Fixed between big & small centers, does NOT spin!)
-  if (showLink) {
-    const lx0 = 3.3 + xLink, lx1 = 5.1 + xLink;
-    // Bar beam connecting (-9,11) and (+21.4,5)
-    const dx = SML_Y - BIG_Y, dz = SML_Z - BIG_Z;
-    const len = Math.hypot(dx, dz);
-    const ny = -dz / len * 4.2, nz = dx / len * 4.2;
-    const ptsA = [
-      [lx0, BIG_Y + ny, BIG_Z + nz], [lx0, SML_Y + ny, SML_Z + nz],
-      [lx0, SML_Y - ny, SML_Z - nz], [lx0, BIG_Y - ny, BIG_Z - nz],
-    ];
-    const ptsB = ptsA.map(p => [lx1, p[1], p[2]]);
-    const stL = hlColor('link', '#526071', '#9aa8b8');
-    [ptsA, ptsB].forEach(face => {
-      const pp = face.map(project);
-      if (pp.some(p => !p)) return;
-      drawables.push({
-        z: pp.reduce((s, p) => s + p.z, 0) / 4,
-        draw: () => {
-          ctx.save(); ctx.globalAlpha = 0.92 * stL.alpha;
-          ctx.beginPath(); ctx.moveTo(pp[0].x, pp[0].y);
-          pp.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
-          ctx.closePath();
-          ctx.fillStyle = stL.fill; ctx.fill();
-          ctx.strokeStyle = stL.stroke; ctx.lineWidth = stL.hl ? 1.5 : 1.0; ctx.stroke();
-          ctx.restore();
-        }
-      });
-    });
-    pushCylX(drawables, 'link', lx0, lx1, BIG_Y, BIG_Z, 5.2, 12, '#526071', '#9aa8b8');
-    pushCylX(drawables, 'link', lx0, lx1, SML_Y, SML_Z, 4.6, 12, '#526071', '#9aa8b8');
-    labels.push({ id: 'link', p: [lx1, (BIG_Y + SML_Y)/2, (BIG_Z + SML_Z)/2 + 6], text: '连杆支架(锁死不动)' });
-  }
-
-  // 5. Big 15T Sprocket (Front, spins with N20 shaft!)
-  pushSprocketX(drawables, 'big_whl', 5.3 + xWheel, 9.1 + xWheel, BIG_Y, BIG_Z, BIG_R, 15, 5, '#8f9ba8', '#dce4ee', spinAngle);
-  labels.push({ id: 'big_whl', p: [7.2 + xWheel, BIG_Y - 12, BIG_Z + 14], text: '15齿大链轮(5腰形孔)' });
-
-  // 6. Ø3mm Aluminum Flange Coupler + Set Screw + 2 Drive Pins (Spins with N20 shaft!)
-  const fx0 = 9.3 + xFlange, fx1 = 11.5 + xFlange, fx2 = 16.0 + xFlange;
-  // Flange disc Ø22mm
-  pushCylX(drawables, 'flange', fx0, fx1, BIG_Y, BIG_Z, 11.0, 18, '#3b8ee0', '#a6d4ff', 0.96, spinAngle);
-  // Center boss Ø10mm
-  pushCylX(drawables, 'flange', fx1, fx2, BIG_Y, BIG_Z, 5.0, 14, '#2f78c4', '#a6d4ff', 0.96, spinAngle);
-  // Black M3 set screw on boss
+  // 3. Ø3mm Aluminum Flange Coupler — REVERSED (Boss inward at X=1.5..7.5, Disc outward at X=7.5..9.7)
+  const fxBoss0 = 1.5 + xFlange, fxBoss1 = 7.5 + xFlange, fxDisc1 = 9.7 + xFlange;
+  // Center boss Ø10mm facing INWARD toward N20 motor!
+  pushCylX(drawables, 'flange', fxBoss0, fxBoss1, BIG_Y, BIG_Z, 5.0, 14, '#2f78c4', '#a6d4ff', 0.96, spinAngle);
+  // Black M3 set screw on inward boss (at X=4.2, right on the 10mm D-shaft!)
   const ssAng = spinAngle + 0.5;
   pushRod(drawables, 'flange',
-    [fx1 + 2.2, BIG_Y + 4.5 * Math.cos(ssAng), BIG_Z + 4.5 * Math.sin(ssAng)],
-    [fx1 + 2.2, BIG_Y + 6.8 * Math.cos(ssAng), BIG_Z + 6.8 * Math.sin(ssAng)],
+    [fxBoss0 + 2.7, BIG_Y + 4.5 * Math.cos(ssAng), BIG_Z + 4.5 * Math.sin(ssAng)],
+    [fxBoss0 + 2.7, BIG_Y + 6.8 * Math.cos(ssAng), BIG_Z + 6.8 * Math.sin(ssAng)],
     1.1, '#1e242c');
-  // 2 Drive screws/pins sticking inward from flange into big sprocket's 5 kidney holes!
+  // Flange disc Ø22mm facing OUTWARD against big sprocket!
+  pushCylX(drawables, 'flange', fxBoss1, fxDisc1, BIG_Y, BIG_Z, 11.0, 18, '#3b8ee0', '#a6d4ff', 0.96, spinAngle);
+  labels.push({ id: 'flange', p: [fxBoss0 + 2.5, BIG_Y, BIG_Z - 12], text: 'Ø3法兰(凸台朝内反装)' });
+
+  // 4. Big 15T Sprocket (Front, flush against flange outer face, X=9.8..13.6, center X=11.7)
+  pushSprocketX(drawables, 'big_whl', 9.8 + xWheel, 13.6 + xWheel, BIG_Y, BIG_Z, BIG_R, 15, 5, '#8f9ba8', '#dce4ee', spinAngle);
+  labels.push({ id: 'big_whl', p: [11.7 + xWheel, BIG_Y - 12, BIG_Z + 14], text: '15齿大链轮(外侧平整)' });
+
+  // 5. Two M3 Drive Screws (pan head OUTSIDE big wheel) + Brass Nuts (INSIDE flange disc!)
   [0, 2].forEach(k => {
     const a = (2 * Math.PI * k) / 5 + spinAngle;
     const py = BIG_Y + 8.9 * Math.cos(a), pz = BIG_Z + 8.9 * Math.sin(a);
-    pushCylX(drawables, 'flange', fx0 - 4.2, fx1 + 1.0, py, pz, 1.4, 8, '#ffe082', '#9c7818', 0.98);
+    // Brass hex nut sitting cleanly behind flange disc (X = 5.4..7.4, plenty of room from motor!)
+    pushCylX(drawables, 'drive_s', fxBoss1 - 2.2, fxBoss1 - 0.1, py, pz, 2.8, 6, '#e6be4c', '#8c6b10', 0.98, spinAngle);
+    // M3 screw shaft + outer pan head
+    pushCylX(drawables, 'drive_s', 7.2 + xDriveS, 13.8 + xDriveS, py, pz, 1.4, 8, '#c6d1de', '#556578', 0.98);
+    pushCylX(drawables, 'drive_s', 13.8 + xDriveS, 15.6 + xDriveS, py, pz, 2.7, 10, '#dce4ee', '#526071', 0.98);
   });
-  labels.push({ id: 'flange', p: [fx2 + 2, BIG_Y, BIG_Z + 12], text: 'Ø3法兰联轴器+传扭销' });
+  labels.push({ id: 'drive_s', p: [16.5 + xDriveS, BIG_Y + 9, BIG_Z + 10], text: '外侧M3螺丝+内侧铜螺母' });
 
-  // 7. Rear M3x16 Screw (Fixed)
-  pushCylX(drawables, 'screw', -3.8 + xScrew, -1.5 + xScrew, SML_Y, SML_Z, 2.8, 12, '#c0cbd8', '#526071'); // Pan head
-  pushCylX(drawables, 'screw', -1.5 + xScrew, 13.5 + xScrew * 0.2, SML_Y, SML_Z, 1.5, 10, '#a6b4c4', '#4d5b6b'); // M3 shaft
-  labels.push({ id: 'screw', p: [-3.5 + xScrew, SML_Y + 6, SML_Z + 5], text: 'M3×16长螺丝' });
+  // 6. Inner Rear Spacer Stack (2x White Nylon Tubes 4+4mm + 1x Flat Washer 0.5mm = 8.5mm -> coplanar X=9.7!)
+  pushCylX(drawables, 'washers', 1.2 + xSpacer * 0.6, 5.2 + xSpacer * 0.6, SML_Y, SML_Z, 3.0, 14, '#e9eef5', '#8fa3b8', 0.96);
+  pushCylX(drawables, 'washers', 5.2 + xSpacer * 1.1, 9.2 + xSpacer * 1.1, SML_Y, SML_Z, 3.0, 14, '#e9eef5', '#8fa3b8', 0.96);
+  pushCylX(drawables, 'washers', 9.2 + xSpacer * 1.45, 9.7 + xSpacer * 1.45, SML_Y, SML_Z, 3.5, 14, '#c8d3e0', '#5c6b7d', 0.98);
+  labels.push({ id: 'washers', p: [5.5 + xSpacer, SML_Y + 4, SML_Z - 7], text: '2颗尼龙管+1垫片(共8.5mm)' });
 
-  // 8. Rear White Nylon Sliding Sleeve 6x3.2x4 (Fixed around M3 screw!)
-  pushCylX(drawables, 'sleeve', 5.2 + xSleeve, 9.4 + xSleeve, SML_Y, SML_Z, 3.0, 14, '#f4f7fb', '#8fa3b8', 0.98);
-  labels.push({ id: 'sleeve', p: [7.3 + xSleeve, SML_Y + 6, SML_Z + 10], text: '白色尼龙轴套(6×3.2×4)' });
+  // 7. 3rd White Nylon Sliding Sleeve 6x3.2x4 (Fixed around M3 screw, X=9.7..13.7)
+  pushCylX(drawables, 'sleeve', 9.7 + xSleeve, 13.7 + xSleeve, SML_Y, SML_Z, 3.0, 14, '#ffffff', '#7e96b0', 0.98);
+  labels.push({ id: 'sleeve', p: [11.7 + xSleeve, SML_Y + 6, SML_Z + 10], text: '第3颗白色尼龙管(空转轴套)' });
 
-  // 9. Rear 9T Small Sprocket (Spins freely on white nylon sleeve! Faster ratio 15/9)
+  // 8. Rear 9T Small Sprocket (Coplanar X=9.9..13.5, center X=11.7! Spins freely on 3rd sleeve)
   const smallSpin = spinAngle * (15 / 9);
-  pushSprocketX(drawables, 'sml_whl', 5.4 + xWheel, 9.0 + xWheel, SML_Y, SML_Z, SML_R, 9, 0, '#8f9ba8', '#dce4ee', smallSpin);
-  labels.push({ id: 'sml_whl', p: [7.2 + xWheel, SML_Y + 11, SML_Z - 7], text: '9齿小链轮(空转)' });
+  pushSprocketX(drawables, 'sml_whl', 9.9 + xWheel, 13.5 + xWheel, SML_Y, SML_Z, SML_R, 9, 0, '#8f9ba8', '#dce4ee', smallSpin);
+  labels.push({ id: 'sml_whl', p: [11.7 + xWheel, SML_Y + 11, SML_Z - 7], text: '9齿小链轮(空转)' });
 
-  // 10. Outer Washer + M3 Nylon Locknut (with blue nylon ring!)
-  pushCylX(drawables, 'locknut', 9.6 + xLocknut, 10.6 + xLocknut, SML_Y, SML_Z, 3.6, 12, '#cfd8e3', '#5c6b7d');
-  pushCylX(drawables, 'locknut', 10.6 + xLocknut, 13.2 + xLocknut, SML_Y, SML_Z, 3.2, 6, '#b8c4d4', '#4a5568'); // Hex nut
-  pushCylX(drawables, 'locknut', 13.2 + xLocknut, 14.3 + xLocknut, SML_Y, SML_Z, 2.7, 12, '#2563eb', '#93c5fd'); // Blue nylon ring
-  labels.push({ id: 'locknut', p: [14.5 + xLocknut, SML_Y + 4, SML_Z + 7], text: '外垫片+M3防松螺母' });
+  // 9. Outer 1x Flat Washer (X=13.7..14.2, retains small sprocket!)
+  pushCylX(drawables, 'locknut', 13.7 + xOuterW, 14.2 + xOuterW, SML_Y, SML_Z, 3.5, 14, '#cfd8e3', '#5c6b7d', 0.98);
 
-  // 11. Metal Chain Belt wrapping around big & small sprockets
+  // 10. Rear M3x16 Pan-Head Screw inserted FROM OUTSIDE INWARD (Head X=14.2..16.2, Shaft X=-1.8..14.2)
+  pushCylX(drawables, 'screw', -1.8 + xScrew * 0.85, 14.2 + xScrew, SML_Y, SML_Z, 1.5, 10, '#a6b4c4', '#4d5b6b'); // 16mm M3 shaft
+  pushCylX(drawables, 'screw', 14.2 + xScrew, 16.4 + xScrew, SML_Y, SML_Z, 2.8, 12, '#dce4ee', '#526071'); // Outer pan head
+  labels.push({ id: 'screw', p: [16.5 + xScrew, SML_Y + 4, SML_Z + 8], text: 'M3×16螺丝(从外向内拧)' });
+
+  // 11. Metal Chain Belt wrapping around big & small sprockets (coplanar center X=11.7)
   if (showChain) {
-    const cxMid = 7.2 + xWheel;
+    const cxMid = 11.7 + xWheel;
     const chainPts = [];
     // Big arc (front half)
     for (let i = 0; i <= 14; i++) {
