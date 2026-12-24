@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>MiniBot 铜棒焊接外壳 — 交互式 3D 结构浏览器</title>
+<title>MiniBot 铜棒焊接外壳 — 3D 模块固定与结构交互图</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -34,12 +34,13 @@
     top: 14px;
     left: 16px;
     pointer-events: none;
+    max-width: 620px;
   }
   .hud-top h1 {
     font-size: 18px;
     color: #f4f7fb;
     letter-spacing: 0.4px;
-    text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+    text-shadow: 0 2px 8px rgba(0,0,0,0.65);
   }
   .hud-top p {
     font-size: 12px;
@@ -47,14 +48,103 @@
     margin-top: 4px;
   }
 
+  .hud-legend {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    background: rgba(13, 20, 31, 0.86);
+    border: 1px solid #26354a;
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 11px;
+    color: #b8c9de;
+    backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    pointer-events: none;
+  }
+  .legend-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .lg-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  #mount-detail {
+    position: absolute;
+    bottom: 52px;
+    left: 16px;
+    width: 430px;
+    max-width: calc(100% - 32px);
+    background: rgba(13, 20, 32, 0.94);
+    border: 1px solid #39d0d8;
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.58);
+    backdrop-filter: blur(8px);
+    display: none;
+    z-index: 15;
+  }
+  #mount-detail.visible { display: block; }
+  .md-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+  .md-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    color: #ffffff;
+  }
+  .md-actions {
+    display: flex;
+    gap: 5px;
+  }
+  .md-actions button {
+    padding: 3px 8px;
+    font-size: 11px;
+  }
+  .md-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #cbd7e6;
+  }
+  .md-row b {
+    color: #f2b47e;
+    margin-right: 4px;
+  }
+  .md-warn {
+    margin-top: 4px;
+    padding: 5px 8px;
+    background: rgba(248, 165, 50, 0.12);
+    border-left: 3px solid #f0b429;
+    border-radius: 4px;
+    font-size: 11.5px;
+    color: #ffe08a;
+  }
+
   .hud-bottom {
     position: absolute;
     bottom: 14px;
     left: 16px;
-    background: rgba(15, 22, 33, 0.82);
+    background: rgba(15, 22, 33, 0.84);
     border: 1px solid #273549;
     border-radius: 8px;
-    padding: 8px 12px;
+    padding: 7px 12px;
     font-size: 12px;
     color: #9fb3cc;
     backdrop-filter: blur(6px);
@@ -62,29 +152,15 @@
   }
   .hud-bottom b { color: #f2b47e; }
 
-  #tooltip {
-    position: absolute;
-    display: none;
-    pointer-events: none;
-    background: rgba(12, 18, 28, 0.94);
-    border: 1px solid #58a6ff;
-    border-radius: 6px;
-    padding: 6px 10px;
-    font-size: 12px;
-    color: #f0f6fc;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
-    z-index: 20;
-  }
-
   #sidebar {
-    width: 318px;
+    width: 356px;
     background: #111823;
     border-left: 1px solid #233044;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
-    padding: 14px;
-    gap: 12px;
+    padding: 12px;
+    gap: 10px;
   }
   .card {
     background: #161f2e;
@@ -131,7 +207,7 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 6px 8px;
-    font-size: 12px;
+    font-size: 11.8px;
   }
   .toggle-list label {
     display: flex;
@@ -142,11 +218,33 @@
   }
   .toggle-list input { accent-color: #e07b3c; }
 
+  .tab-bar {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr 1fr;
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .tab-btn {
+    padding: 6px 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    background: #121a26;
+    border: 1px solid #26354a;
+    color: #96adc7;
+  }
+  .tab-btn.active {
+    background: #1d3954;
+    border-color: #39d0d8;
+    color: #ffffff;
+  }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
   .rod-list {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    max-height: 290px;
+    gap: 5px;
+    max-height: 410px;
     overflow-y: auto;
     padding-right: 2px;
   }
@@ -154,11 +252,11 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 5px 8px;
-    border-radius: 5px;
+    padding: 6px 8px;
+    border-radius: 6px;
     background: #121a26;
     border: 1px solid transparent;
-    font-size: 11.5px;
+    font-size: 11.8px;
     cursor: pointer;
     transition: all 0.12s;
   }
@@ -166,16 +264,44 @@
     background: #1b2c42;
     border-color: #39d0d8;
   }
+  .rod-item.mount-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+  }
+  .mount-row-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .mount-rod-tag {
+    font-family: Consolas, monospace;
+    font-size: 10.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(224, 123, 60, 0.2);
+    color: #ffae70;
+    border: 1px solid rgba(224, 123, 60, 0.4);
+    white-space: nowrap;
+  }
+  .mount-short {
+    font-size: 11px;
+    color: #9cb3cc;
+    padding-left: 26px;
+    line-height: 1.38;
+  }
+
   .badge {
     display: inline-block;
-    min-width: 28px;
+    min-width: 24px;
     text-align: center;
     padding: 1px 5px;
     border-radius: 4px;
     font-family: Consolas, monospace;
     font-weight: bold;
     font-size: 11px;
-    margin-right: 6px;
+    margin-right: 5px;
   }
   .badge-r { background: rgba(224,123,60,0.22); color: #ff9c59; border: 1px solid rgba(224,123,60,0.5); }
   .badge-s { background: rgba(242,193,107,0.2); color: #ffd77a; border: 1px solid rgba(242,193,107,0.45); }
@@ -187,22 +313,51 @@
 
   .hint {
     font-size: 11px;
-    color: #8296b0;
-    line-height: 1.5;
+    color: #8ea3bc;
+    line-height: 1.55;
   }
+  .hint b { color: #ffe082; }
 </style>
 </head>
 <body>
   <div id="canvas-wrap">
     <canvas id="c"></canvas>
     <div class="hud-top">
-      <h1>MiniBot 铜棒焊接外壳 — 3D 交互结构模型</h1>
-      <p>纯直切铜棒 39 根（Ø2.0mm 主棒 23 根 + Ø1.5mm 辅杆 16 根）· 尺寸 8.6 × 7.8 × 8.4 cm</p>
+      <h1>MiniBot 铜棒焊接外壳 — 3D 模块固定方式全览图</h1>
+      <p>8 大电子/传动模块固定点 3D 实体建模 · 点击右侧模块或 3D 标注牌自动聚焦并高亮依托铜棒</p>
     </div>
+
+    <div class="hud-legend">
+      <div class="legend-row"><span class="lg-dot" style="background:#e3b341;border:1px solid #fff5b1;"></span> 焊死 59 黄铜 M3 螺母</div>
+      <div class="legend-row"><span class="lg-dot" style="background:#eef4fa;border:1px solid #9db4cc;"></span> 白色尼龙隔离柱 / 轴套</div>
+      <div class="legend-row"><span class="lg-dot" style="background:#38e8ff;border:1px solid #c2f8ff;"></span> 铜丝抱箍 / L型卡钩 / 扎带</div>
+      <div class="legend-row"><span class="lg-dot" style="background:#262d38;border:1px solid #8b949e;"></span> EVA 绝缘泡棉 / 热缩管减震</div>
+      <div class="legend-row"><span class="lg-dot" style="background:#4da6ff;border:1px solid #bfe0ff;"></span> 反装 Ø3mm 铝合金法兰</div>
+    </div>
+
+    <div id="mount-detail">
+      <div class="md-header">
+        <div class="md-title">
+          <span id="md-badge" class="badge"></span>
+          <span id="md-name"></span>
+        </div>
+        <div class="md-actions">
+          <button onclick="focusActiveMount()">🔍 最佳视角</button>
+          <button id="btn-md-explode" onclick="toggleMountExplode()">💥 拆开看</button>
+          <button onclick="clearHighlight()">✕ 全部</button>
+        </div>
+      </div>
+      <div class="md-grid">
+        <div class="md-row"><b>依托铜棒：</b><span id="md-rods"></span></div>
+        <div class="md-row"><b>固定五金：</b><span id="md-hw"></span></div>
+        <div class="md-row"><b>安装方式：</b><span id="md-how"></span></div>
+        <div class="md-warn" id="md-warn"></div>
+      </div>
+    </div>
+
     <div class="hud-bottom">
-      <b>左键拖拽</b> 自由旋转 &nbsp;|&nbsp; <b>滚轮</b> 缩放 &nbsp;|&nbsp; <b>右键拖拽</b> 平移 &nbsp;|&nbsp; <b>悬停/点击右侧编号</b> 高亮对应铜棒
+      <b>左键拖拽</b> 旋转 &nbsp;|&nbsp; <b>滚轮</b> 缩放 &nbsp;|&nbsp; <b>右键拖拽</b> 平移 &nbsp;|&nbsp; <b>点击 3D 标注牌或右侧模块</b> 聚焦固定细节
     </div>
-    <div id="tooltip"></div>
   </div>
 
   <div id="sidebar">
@@ -214,12 +369,12 @@
         <button onclick="setView('right')">右侧视图</button>
         <button onclick="setView('top')">俯视图</button>
         <button onclick="setView('bottom')">仰视底框</button>
-        <button id="btn-auto" class="active" onclick="toggleAuto()">自动旋转</button>
+        <button id="btn-auto" onclick="toggleAuto()">自动旋转</button>
       </div>
     </div>
 
     <div class="card">
-      <h2>爆炸拆解视图（看清连接关系）</h2>
+      <h2>爆炸拆解视图（看清固定连接点）</h2>
       <div class="slider-row">
         <span>合拢</span>
         <input id="explode" type="range" min="0" max="100" value="0" />
@@ -232,30 +387,54 @@
       <div class="toggle-list">
         <label><input type="checkbox" id="chk-main" checked> Ø2.0 主铜棒</label>
         <label><input type="checkbox" id="chk-sub" checked> Ø1.5 辅铜棒</label>
-        <label><input type="checkbox" id="chk-pcb" checked> PCB + 铜柱</label>
+        <label><input type="checkbox" id="chk-pcb" checked> PCB + 尼龙柱</label>
         <label><input type="checkbox" id="chk-low" checked> 电池/喇叭/电机</label>
         <label><input type="checkbox" id="chk-top" checked> 屏/镜头/麦阵</label>
         <label><input type="checkbox" id="chk-track" checked> 左右履带轮</label>
+        <label><input type="checkbox" id="chk-mounts" checked> 3D 固定件模型</label>
+        <label><input type="checkbox" id="chk-callouts" checked> 模块固定标注</label>
         <label><input type="checkbox" id="chk-solder" checked> 焊点与螺母</label>
-        <label><input type="checkbox" id="chk-labels" checked> 编号标签</label>
+        <label><input type="checkbox" id="chk-labels"> 铜棒编号牌</label>
       </div>
     </div>
 
     <div class="card">
-      <h2>铜棒清单（点击/悬停高亮） <span style="font-size:11px;color:#76c7ff;cursor:pointer;" onclick="clearHighlight()">清除高亮</span></h2>
-      <div class="rod-list" id="rod-list"></div>
+      <div class="tab-bar">
+        <button class="tab-btn active" id="tab-btn-mount" onclick="switchTab('mount')">🔧 模块固定 (8)</button>
+        <button class="tab-btn" id="tab-btn-rod" onclick="switchTab('rod')">📏 铜棒清单</button>
+        <button class="tab-btn" id="tab-btn-bent" onclick="switchTab('bent')">📐 20cm弯折</button>
+      </div>
+
+      <div class="tab-pane active" id="tab-mount">
+        <h2 style="margin-bottom:6px;">
+          <span>点击模块聚焦查看固定方式</span>
+          <span style="font-size:11px;color:#39d0d8;cursor:pointer;" onclick="clearHighlight()">恢复全景</span>
+        </h2>
+        <div class="rod-list" id="mount-list"></div>
+      </div>
+
+      <div class="tab-pane" id="tab-rod">
+        <h2 style="margin-bottom:6px;">
+          <span>39 根铜棒（悬停/点击高亮）</span>
+          <span style="font-size:11px;color:#76c7ff;cursor:pointer;" onclick="clearHighlight()">清除高亮</span>
+        </h2>
+        <div class="rod-list" id="rod-list"></div>
+      </div>
+
+      <div class="tab-pane" id="tab-bent">
+        <h2 style="margin-bottom:6px;">
+          <span>20cm 连续弯折件（悬停高亮）</span>
+          <span style="font-size:11px;color:#4dffbf;cursor:pointer;" onclick="clearHighlight()">清除高亮</span>
+        </h2>
+        <div class="rod-list" id="bent-list"></div>
+      </div>
     </div>
 
     <div class="card">
-      <h2>20cm 免焊弯折件（悬停高亮） <span style="font-size:11px;color:#4dffbf;cursor:pointer;" onclick="clearHighlight()">清除高亮</span></h2>
-      <div class="rod-list" id="bent-list"></div>
-    </div>
-
-    <div class="card">
-      <h2>PCB 连接提示</h2>
+      <h2>电气防短路必查</h2>
       <div class="hint">
-        • 拖动上方<b>爆炸拆解</b>滑块，可清晰看到底框前后两根 <b>R7 (Y=±3.15cm)</b> 上焊有 <b>4 颗 M3 黄铜螺母</b>。<br>
-        • 拧入 <b>4 根 M3×20 铜柱</b> + 尼龙垫片，即可将 78×70mm 主板架高至 Z=2.2cm 锁死。
+        • 裸铜骨架会导电！<b>PCB 背面、OLED 背面、OV2640 背面</b>必须贴绝缘胶带/青稞纸/EVA 泡棉，<b>ES7210 环</b>套热缩管隔震防短路。<br>
+        • 上电前用万用表测 <b>铜骨架 ↔ 5V / 3V3 / BAT+</b> 全部无穷大不通。
       </div>
     </div>
   </div>
@@ -294,6 +473,170 @@ const ROD_CATALOG = [
   { id: 'S5b',type: 'sub',  name: '麦阵放射杆', len: '2.5 cm × 4', desc: '顶框四角连至麦阵圆环' },
   { id: 'S6', type: 'sub',  name: '喇叭纵托杆', len: '3.7 cm × 2', desc: '底部左右夹持GS28喇叭' },
   { id: 'S7', type: 'sub',  name: '电池前托杆', len: '8.4 cm × 1', desc: '与后R7共同托住18650电池' },
+];
+
+// ==================== 2A. 8大模块固定方式目录 ====================
+const MOUNT_CATALOG = [
+  {
+    id: 'pcb',
+    num: '①',
+    name: 'MiniBot 主板 PCB',
+    color: '#3fb950',
+    rodTag: '前后 R7',
+    rodIds: ['R7'],
+    rodFilter: r => r.id === 'R7' && Math.abs(Math.abs(r.a[1]) - PCB_HY) < 1,
+    short: 'R7 焊 4 颗黄铜螺母 → 拧 M3×20 白色尼龙柱 → 顶面 M3×6 螺丝锁死',
+    rodsDesc: '底框前后两根 R7 承重横梁（Y = ±3.15 cm，孔距 71×63 mm 精准对齐 PCB 四角 Ø3.2 孔）',
+    hwDesc: '59 黄铜 M3 螺母 ×4 ＋ 白色单头尼龙隔离柱 M3×20+6 ×4 ＋ 304 不锈钢 M3×6 螺丝 ×4 ＋ 青稞纸',
+    howDesc: '先往黄铜螺母拧入不锈钢螺丝防堵锡，把 4 颗螺母锡焊在前后 R7 的 X=±3.55cm 处；旋入 4 根白色尼龙隔离柱将主板架高至 Z=2.2cm，最后从顶面拧紧 4 颗 M3×6 螺丝。',
+    warn: '⚠️ 焊黄铜螺母时务必套一颗 304 不锈钢 M3 螺丝防焊锡堵牙；PCB 背面整面贴青稞纸/绝缘胶带。',
+    anchor: (ex) => [PCB_HX, -PCB_HY, 12 + ex * 18],
+    calloutDir: [1.15, 0.05],
+    calloutTitle: '① 主板PCB',
+    calloutSub: 'R7焊黄铜螺母 + M3×20尼龙柱',
+    view: { yaw: -0.72, pitch: 0.42, dist: 215, panX: 0, panY: 12 },
+    suggestExplode: 0.42,
+  },
+  {
+    id: 'motors',
+    num: '②',
+    name: '双 N20 减速电机',
+    color: '#bc8cff',
+    rodTag: '底框 R2/R7',
+    rodIds: ['R2', 'R7'],
+    rodFilter: r => (r.id === 'R2' && r.a[2] === 0) || (r.id === 'R7' && Math.abs(r.a[1] + 1) < 1.5),
+    short: '底框先焊 2 道 Ø1.5 铜丝 U 型抱箍 → 电机裹电工胶带滑入夹紧',
+    rodsDesc: '左右底纵梁 R2 + 底部中横梁 R7 (Y=-1mm) 区域（位于底框内侧 X = ±17..41 mm）',
+    hwDesc: 'Ø1.5 mm 铜丝自弯 U 型“门”字抱箍 ×4（每侧 2 道，或用 N20 现成 U 型支架）＋ 黑色电工胶带',
+    howDesc: '紧贴 N20 12×10mm 方形机身弯出两道 U 型铜丝抱箍，先焊死在底框铜棒上并彻底冷却；电机外壳缠 1 圈电工胶带防滑绝缘后滑入抱箍夹紧，D 型输出轴从侧壁穿出 10mm。',
+    warn: '⚠️ 严禁直接拿电烙铁焊 N20 电机金属外壳！高温会瞬间烫化内部塑料后盖与齿轮。',
+    anchor: (ex) => [-30, N20_Y, N20_Z - ex * 18 + 5.5],
+    calloutDir: [-1.15, 0.25],
+    calloutTitle: '② 双N20电机',
+    calloutSub: '底框焊U型铜抱箍 + 胶带夹紧',
+    view: { yaw: 0.78, pitch: 0.35, dist: 195, panX: 0, panY: 24 },
+    suggestExplode: 0.0,
+  },
+  {
+    id: 'tracks',
+    num: '③',
+    name: '左右履带轮（前大/后小）',
+    color: '#58a6ff',
+    rodTag: '侧斜撑 R8',
+    rodIds: ['R8'],
+    rodFilter: r => r.id === 'R8',
+    short: '前轮反装法兰锁死 D 轴；后轮 R8 焊黄铜螺母 + 3 颗白色尼龙管共面空转',
+    rodsDesc: '左右侧壁加强斜撑 R8（C6，精准定死前大轮与后小轮 31mm 中心距，无需原装连杆）',
+    hwDesc: '前轮：Ø3mm 法兰联轴器(凸台朝内反装) + 2颗M3螺丝螺母；后轮：焊死黄铜螺母 + 3颗白色尼龙管(6×3.2×4) + 2片平垫片 + M3×16螺丝',
+    howDesc: '前大轮靠法兰凸台朝内锁死在 N20 的 10mm D 轴上；后小轮在 R8 (Y=+2.14, Z=0.5cm) 焊死 M3 黄铜螺母，外侧依次串 2 颗尼龙管+1 垫片(垫出 8.5mm 共面) → 第 3 颗尼龙管(小轮套其外圈空转) → 外垫片 → M3×16 螺丝拧入。',
+    warn: '💡 详细轴向串装顺序可打开同目录 wheel_motor_assembly_3d.html 放大查看。',
+    anchor: (ex) => [W/2 + 12 + ex * 26, SMALL_Y, SMALL_Z + 2],
+    calloutDir: [1.18, 0.45],
+    calloutTitle: '③ 前后履带轮',
+    calloutSub: '前反装法兰 / 后R8焊螺母+3尼龙管',
+    view: { yaw: -1.18, pitch: 0.22, dist: 205, panX: 0, panY: 26 },
+    suggestExplode: 0.48,
+  },
+  {
+    id: 'battery',
+    num: '④',
+    name: '18650 锂电池',
+    color: '#ff7b72',
+    rodTag: 'S7 + 后 R7',
+    rodIds: ['S7', 'R7'],
+    rodFilter: r => r.id === 'S7' || (r.id === 'R7' && r.a[1] > 20),
+    short: '横卧 S7 与后 R7 双轨凹槽 + 两端弹性铜丝弧形卡箍/扎带扣紧',
+    rodsDesc: '电池前托杆 S7 (Y=+1.3cm) ＋ 后承重梁 R7 (Y=+3.15cm)，两棒间距 1.85cm 恰好托住 Ø1.8cm 电池',
+    hwDesc: 'Ø1.5 mm 铜丝半圆弹性卡箍 ×2（或 2 根黑色扎带）＋ 热缩管/电工胶带护套',
+    howDesc: '先在 S7 与后 R7 接触电池的位置套热缩管或缠电工胶带，将 18650 电池横卧压入双轨托槽降低重心；左右两端跨接 2 道弧形铜丝卡箍（或扎带）拉紧在 S7 与后 R7 之间防颠簸跳动。',
+    warn: '⚠️ 严防裸铜棒划破 18650 外皮造成短路！接触段必须做绝缘包覆。',
+    anchor: (ex) => [18, 23, 19 - ex * 18],
+    calloutDir: [1.05, 0.85],
+    calloutTitle: '④ 18650电池',
+    calloutSub: '卧S7/R7双轨 + 两端弹性卡箍',
+    view: { yaw: -2.45, pitch: 0.46, dist: 205, panX: 0, panY: 20 },
+    suggestExplode: 0.0,
+  },
+  {
+    id: 'speaker',
+    num: '⑤',
+    name: 'GS28 腔体喇叭',
+    color: '#d29922',
+    rodTag: '左右 S6 + R1/R7',
+    rodIds: ['S6', 'R1', 'R7'],
+    rodFilter: r => r.id === 'S6' || (r.id === 'R1' && r.a[1] < -30 && r.a[2] === 0) || (r.id === 'R7' && r.a[1] < -20),
+    short: '嵌入左右 S6 井字槽 + 四角耳孔用细扎带/铜丝绑紧在 S6 铜棒上',
+    rodsDesc: '左右喇叭纵托杆 S6 (B4, X=±1.45cm) ＋ 底前梁 R1 ＋ 前 R7 共同形成井字托槽',
+    hwDesc: '细尼龙扎带 ×4（或 Ø0.6mm 绑扎铜丝）＋ 薄 EVA 减震泡棉条',
+    howDesc: 'GS28 喇叭宽 27.5~28mm，恰好嵌入两根 S6 之间且由底梁托底；底部垫薄 EVA 泡棉消共振，用细扎带穿过喇叭四角 Ø3mm 安装孔，直接绑死在左右 S6 铜棒上。',
+    warn: '💡 喇叭音腔朝下/朝前完全镂空出音，底部加薄 EVA 可防止大音量时壳体共振杂音。',
+    anchor: (ex) => [0, -28, 7 - ex * 18],
+    calloutDir: [-0.95, 0.92],
+    calloutTitle: '⑤ GS28喇叭',
+    calloutSub: '卡入S6井字槽 + 四角绑扎减震',
+    view: { yaw: 0.42, pitch: -0.58, dist: 195, panX: 0, panY: 16 },
+    suggestExplode: 0.0,
+  },
+  {
+    id: 'oled',
+    num: '⑥',
+    name: '2.42 寸 OLED 表情屏',
+    color: '#6ecbff',
+    rodTag: '上下 S1 轨',
+    rodIds: ['S1'],
+    rodFilter: r => r.id === 'S1',
+    short: '紧贴上下 S1 铜棒内侧 + 4 个 L 型铜丝背钩兜紧 + EVA 绝缘垫条',
+    rodsDesc: '正面 15° 斜面上、下两根 OLED 屏卡轨 S1（Z = 5.3 cm 与 Z = 7.9 cm，焊在左右 R6 斜柱上）',
+    hwDesc: 'Ø1.2~1.5 mm 细铜丝弯 L 型背面卡钩 ×4 ＋ 1~2mm 黑色 EVA 绝缘泡棉/双面胶',
+    howDesc: '先在上下两根 S1 铜棒内侧贴 1~2mm 薄 EVA 绝缘泡棉条，将 OLED 屏紧贴 15° 斜面放正；在上下 S1 铜棒的 X=±2.6cm 处各焊 2 个 L 型小铜钩，从屏幕背面兜住板边锁紧。',
+    warn: '⚠️ OLED 背面有大量贴片电容/电阻，与 S1 铜棒之间必须垫 EVA 绝缘棉，严禁直接贴金属！',
+    anchor: (ex) => [-26, frontY(79) - ex * 24, 79],
+    calloutDir: [-1.15, -0.55],
+    calloutTitle: '⑥ 2.42" OLED屏',
+    calloutSub: 'S1双轨EVA垫 + 4个L型铜背钩',
+    view: { yaw: 0.36, pitch: 0.16, dist: 200, panX: 0, panY: -22 },
+    suggestExplode: 0.28,
+  },
+  {
+    id: 'camera',
+    num: '⑦',
+    name: 'OV2640 摄像头',
+    color: '#d2a8ff',
+    rodTag: 'S3 环 + S2 撑',
+    rodIds: ['S3', 'S2'],
+    rodFilter: r => r.id === 'S3' || r.id === 'S2',
+    short: 'Ø16 镜头套入 Ø17 S3 铜环定心 + 背后垫 EVA 棉用 S2 背钩压紧',
+    rodsDesc: '下巴居中 Ø1.7cm 镜头保护环 S3 ＋ 左右横撑 S2（B6 一笔眼镜框，Z = 4.2 cm）',
+    hwDesc: '电工胶带/热缩管（镜筒外圈微过盈防晃）＋ EVA 绝缘泡棉垫 ＋ S2 上 2 个背面压紧钩',
+    howDesc: 'OV2640 的 Ø16mm 镜头外圈缠 1 圈薄胶带后，从内向外套入 Ø17mm 的 S3 铜环定心；后方 28×28mm 小板与左右 S2 铜棒间垫 EVA 绝缘棉，再用焊在 S2 上的 2 个背面小铜钩（或细扎带）压稳防后退。',
+    warn: '⚠️ OV2640 小板背面与 S2 铜棒接触处务必垫绝缘泡棉，防止排针/晶振短路。',
+    anchor: (ex) => [10, frontY(42) - ex * 24, 42],
+    calloutDir: [-1.12, -0.05],
+    calloutTitle: '⑦ OV2640摄像头',
+    calloutSub: '镜头套S3环 + S2绝缘棉背钩压稳',
+    view: { yaw: -0.35, pitch: 0.12, dist: 190, panX: 0, panY: -2 },
+    suggestExplode: 0.25,
+  },
+  {
+    id: 'mic',
+    num: '⑧',
+    name: 'ES7210 四麦灯环',
+    color: '#56d364',
+    rodTag: 'S5a 环 + S5b 脚',
+    rodIds: ['S5a', 'S5b'],
+    rodFilter: r => r.id === 'S5a' || r.id === 'S5b',
+    short: 'S5a 圆环套 4 段热缩管减震绝缘 → 平放 Ø55 圆板 → 边缘 4 卡爪轻扣',
+    rodsDesc: '顶部 Ø5.6cm 麦阵托环 S5a (Z = 8.4 cm) ＋ 四角放射支撑脚 S5b（B5 前脚 + C6 后脚）',
+    hwDesc: '剖开细热缩管/硅胶套 ×4 段（减震隔音+防短路）＋ 4 个细铜丝小卡爪/极细扎带',
+    howDesc: '在 Ø5.6cm 铜环上均布套 4 段热缩管作柔性减震托垫，将 Ø5.5cm ES7210 圆板平放托住；边缘避开 4 颗麦克风和灯珠，用 4 个小铜丝折爪或极细扎带轻扣定位。',
+    warn: '⚠️ 安装方向：PCB 板上丝印 “135°” 必须朝向 -Y 车头正前方，否则声源定位角度会偏！',
+    anchor: (ex) => [18, MIC_CY - 18, Z_TOP + 4 + ex * 28],
+    calloutDir: [1.05, -0.95],
+    calloutTitle: '⑧ ES7210四麦环',
+    calloutSub: 'S5a套热缩管减震 + 4卡爪(135°朝前)',
+    view: { yaw: -0.52, pitch: 0.88, dist: 205, panX: 0, panY: -32 },
+    suggestExplode: 0.25,
+  },
 ];
 
 // 构建所有铜棒 3D 线段
@@ -389,16 +732,8 @@ const SOLDER_JOINTS = [
   [-W/2,Y_TOP_FRONT,Z_TOP],[W/2,Y_TOP_FRONT,Z_TOP],[-W/2,L/2,Z_TOP],[W/2,L/2,Z_TOP],
   [-W/2,-PCB_HY,0],[W/2,-PCB_HY,0],[-W/2,PCB_HY,0],[W/2,PCB_HY,0],
 ];
-const WELDED_NUTS = [
-  { p: [-PCB_HX, -PCB_HY, 0], tag: 'PCB孔 M3螺母' },
-  { p: [ PCB_HX, -PCB_HY, 0], tag: 'PCB孔 M3螺母' },
-  { p: [-PCB_HX,  PCB_HY, 0], tag: 'PCB孔 M3螺母' },
-  { p: [ PCB_HX,  PCB_HY, 0], tag: 'PCB孔 M3螺母' },
-  { p: [-W/2, SMALL_Y, SMALL_Z], tag: '左小链轮 M3螺母' },
-  { p: [ W/2, SMALL_Y, SMALL_Z], tag: '右小链轮 M3螺母' },
-];
 
-// ==================== 2B. 20cm 连续弯折铜棒（免切断/免焊转角） ====================
+// ==================== 2B. 20cm 连续弯折铜棒 ====================
 function makeCirclePts(cx, cy, cz, r, segs, plane) {
   const pts = [];
   for (let i = 0; i <= segs; i++) {
@@ -500,7 +835,7 @@ const BENT_CATALOG = [
     desc: '一根20cm棒整根不切：前左脚(1.2)→绕Ø5.5cm圆柱弯圆(17.6)→前右脚(1.2)，零重叠',
     paths: [
       [[-W/2, Y_TOP_FRONT, Z_TOP], [-20, MIC_CY - 20, Z_TOP + 2]],
-      [makeCirclePts(0, MIC_CY, Z_TOP + 2, MIC_R, 28, 'xy')][0],
+      makeCirclePts(0, MIC_CY, Z_TOP + 2, MIC_R, 28, 'xy'),
       [[20, MIC_CY - 20, Z_TOP + 2], [W/2, Y_TOP_FRONT, Z_TOP]],
     ],
     bends: [
@@ -539,16 +874,21 @@ const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 let cw = 800, ch = 600, dpr = window.devicePixelRatio || 1;
 
-let yaw = -0.58;      // rad
-let pitch = 0.34;     // rad
-let dist = 250;       // zoom distance
+let yaw = -0.58;
+let pitch = 0.34;
+let dist = 265;
 let panX = 0, panY = 0;
-let autoRotate = true;
-let explodeVal = 0;   // 0..1
+let autoRotate = false;
+let explodeVal = 0;
+
+let camTarget = null; // { yaw, pitch, dist, panX, panY }
 let highlightId = null;
 let lockedHighlight = null;
 let bentHighlightId = null;
 let lockedBentHighlight = null;
+let hoverMountId = null;
+let lockedMountId = null;
+let calloutHitBoxes = []; // [{ id, x, y, w, h }]
 
 function resize() {
   const wrap = document.getElementById('canvas-wrap');
@@ -561,7 +901,6 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-// Center of model is (0, 0, 38)
 const CENTER = [0, 0, 38];
 
 function project(pt) {
@@ -569,17 +908,14 @@ function project(pt) {
   const y0 = pt[1] - CENTER[1];
   const z0 = pt[2] - CENTER[2];
 
-  // Rotate around Z by yaw
   const cy = Math.cos(yaw), sy = Math.sin(yaw);
   const x1 = x0 * cy - y0 * sy;
   const y1 = x0 * sy + y0 * cy;
 
-  // Rotate around X by pitch (looking from -Y toward +Y)
   const cp = Math.cos(pitch), sp = Math.sin(pitch);
   const y2 = y1 * cp - z0 * sp;
   const z2 = y1 * sp + z0 * cp;
 
-  // Perspective
   const fov = Math.min(cw, ch) * 1.15;
   const camZ = y2 + dist;
   if (camZ < 20) return null;
@@ -590,6 +926,16 @@ function project(pt) {
     z: camZ,
     scale
   };
+}
+
+function getActiveMountId() {
+  return hoverMountId || lockedMountId;
+}
+
+function modAlpha(modId, baseAlpha) {
+  const am = getActiveMountId();
+  if (!am) return baseAlpha;
+  return am === modId ? Math.min(1, baseAlpha + 0.12) : baseAlpha * 0.18;
 }
 
 // ==================== 4. 3D 几何体绘制辅助 ====================
@@ -656,7 +1002,6 @@ function pushCylinderX(drawables, x0, x1, cy, cz, r, segs, fill, stroke, alpha =
       }
     });
   }
-  // End caps
   [ring0, ring1].forEach(ring => {
     const pts = ring.map(project);
     if (pts.some(p => !p)) return;
@@ -735,8 +1080,7 @@ function pushCylinderZ(drawables, cx, cy, z0, z1, r, segs, fill, stroke, alpha =
   });
 }
 
-function pushRod3D(drawables, a, b, radiusMm, color, isHighlighted) {
-  // Subdivide long rods so depth sorting with PCB/components is super accurate
+function pushRod3D(drawables, a, b, radiusMm, color, isHighlighted, alpha = 1.0, glowColor = null) {
   const len = Math.hypot(b[0]-a[0], b[1]-a[1], b[2]-a[2]);
   const steps = Math.max(1, Math.ceil(len / 14));
   for (let i = 0; i < steps; i++) {
@@ -746,13 +1090,19 @@ function pushRod3D(drawables, a, b, radiusMm, color, isHighlighted) {
     const s0 = project(p0), s1 = project(p1);
     if (!s0 || !s1) continue;
     const avgZ = (s0.z + s1.z) * 0.5;
-    const w = Math.max(1.6, radiusMm * 2 * ((s0.scale + s1.scale) * 0.5));
+    const w = Math.max(1.5, radiusMm * 2 * ((s0.scale + s1.scale) * 0.5));
     drawables.push({
-      z: avgZ,
+      z: avgZ - (isHighlighted ? 1.2 : 0),
       draw: () => {
         ctx.save();
+        ctx.globalAlpha = alpha;
         ctx.lineCap = 'round';
-        // Outer dark border for 3D cylindrical depth
+        if (glowColor) {
+          ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(s1.x, s1.y);
+          ctx.strokeStyle = glowColor;
+          ctx.lineWidth = w + 5.5;
+          ctx.stroke();
+        }
         ctx.beginPath();
         ctx.moveTo(s0.x, s0.y);
         ctx.lineTo(s1.x, s1.y);
@@ -760,7 +1110,6 @@ function pushRod3D(drawables, a, b, radiusMm, color, isHighlighted) {
         ctx.lineWidth = w + 1.8;
         ctx.stroke();
 
-        // Main copper body
         ctx.beginPath();
         ctx.moveTo(s0.x, s0.y);
         ctx.lineTo(s1.x, s1.y);
@@ -768,7 +1117,6 @@ function pushRod3D(drawables, a, b, radiusMm, color, isHighlighted) {
         ctx.lineWidth = w;
         ctx.stroke();
 
-        // Specular highlight stripe
         ctx.beginPath();
         ctx.moveTo(s0.x, s0.y);
         ctx.lineTo(s1.x, s1.y);
@@ -781,16 +1129,63 @@ function pushRod3D(drawables, a, b, radiusMm, color, isHighlighted) {
   }
 }
 
+function pushWirePath(drawables, pts, radiusMm, color, alpha = 1.0, glowColor = null) {
+  for (let i = 0; i < pts.length - 1; i++) {
+    pushRod3D(drawables, pts[i], pts[i + 1], radiusMm, color, false, alpha, glowColor);
+  }
+}
+
+function pushDashedLine3D(drawables, a, b, color, alpha = 0.75) {
+  const s0 = project(a), s1 = project(b);
+  if (!s0 || !s1) return;
+  drawables.push({
+    z: (s0.z + s1.z) * 0.5,
+    draw: () => {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(s0.x, s0.y);
+      ctx.lineTo(s1.x, s1.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+  });
+}
+
 // ==================== 5. 主渲染循环 ====================
 function render(time) {
-  if (autoRotate && !isDragging) {
-    yaw += 0.0045;
+  // Smooth camera transition toward focused module
+  if (camTarget && !isDragging) {
+    const k = 0.14;
+    // Shortest angular diff for yaw
+    let dyaw = camTarget.yaw - yaw;
+    while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+    while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+    yaw += dyaw * k;
+    pitch += (camTarget.pitch - pitch) * k;
+    dist += (camTarget.dist - dist) * k;
+    panX += (camTarget.panX - panX) * k;
+    panY += (camTarget.panY - panY) * k;
+    if (
+      Math.abs(dyaw) < 0.004 &&
+      Math.abs(camTarget.pitch - pitch) < 0.004 &&
+      Math.abs(camTarget.dist - dist) < 0.5 &&
+      Math.abs(camTarget.panX - panX) < 0.5 &&
+      Math.abs(camTarget.panY - panY) < 0.5
+    ) {
+      camTarget = null;
+    }
+  } else if (autoRotate && !isDragging) {
+    yaw += 0.0042;
   }
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cw, ch);
 
-  // Subtle floor grid at Z = -6.5 (table surface)
+  // Floor grid at Z = -6.5
   ctx.save();
   ctx.strokeStyle = 'rgba(88, 130, 180, 0.11)';
   ctx.lineWidth = 1;
@@ -809,38 +1204,43 @@ function render(time) {
   const showLow = document.getElementById('chk-low').checked;
   const showTop = document.getElementById('chk-top').checked;
   const showTrack = document.getElementById('chk-track').checked;
+  const showMounts = document.getElementById('chk-mounts').checked;
+  const showCallouts = document.getElementById('chk-callouts').checked;
   const showSolder = document.getElementById('chk-solder').checked;
   const showLabels = document.getElementById('chk-labels').checked;
 
   const activeHL = highlightId || lockedHighlight;
   const activeBentHL = bentHighlightId || lockedBentHighlight;
-  const ex = explodeVal; // 0..1
+  const activeMountId = getActiveMountId();
+  const activeMount = activeMountId ? MOUNT_CATALOG.find(m => m.id === activeMountId) : null;
+  const pulse = 0.5 + 0.5 * Math.sin((time || 0) * 0.008);
+  const ex = explodeVal;
 
   // 1. Copper Rods
   const labelsToDraw = [];
   RODS.forEach(r => {
     if (r.type === 'main' && !showMain) return;
     if (r.type === 'sub' && !showSub) return;
-    const isHL = activeHL === r.id;
-    const rad = r.type === 'main' ? 1.05 : 0.78;
+    const isRodHL = activeHL === r.id;
+    const isMountRodHL = activeMount ? activeMount.rodFilter(r) : false;
+    const rad = (r.type === 'main' ? 1.05 : 0.78) * (isMountRodHL ? 1.25 : 1.0);
     const col = r.type === 'main' ? '#df7a3b' : '#f2c16b';
-    pushRod3D(drawables, r.a, r.b, rad, col, isHL);
+    const alpha = activeMount ? (isMountRodHL ? 1.0 : 0.28) : 1.0;
+    const glow = isMountRodHL ? `rgba(57, 240, 255, ${0.26 + pulse * 0.25})` : null;
+    pushRod3D(drawables, r.a, r.b, rad, col, isRodHL || isMountRodHL, alpha, glow);
     if (showLabels && r.labelPos) {
-      labelsToDraw.push({ id: r.id, type: r.type, p: r.labelPos, isHL });
+      labelsToDraw.push({ id: r.id, type: r.type, p: r.labelPos, isHL: isRodHL || isMountRodHL });
     }
   });
 
-  // 1B. Highlighted 20cm continuous-bend rod overlay (免焊折弯整根高亮)
+  // 1B. Highlighted 20cm continuous-bend rod overlay
   const bentBadgesToDraw = [];
   const bentSegLabelsToDraw = [];
   if (activeBentHL) {
     const bItem = BENT_CATALOG.find(x => x.id === activeBentHL);
     if (bItem) {
-      const pulse = 0.5 + 0.5 * Math.sin((time || 0) * 0.008);
       bItem.paths.forEach(poly => {
         for (let i = 0; i < poly.length - 1; i++) {
-          pushRod3D(drawables, poly[i], poly[i + 1], 1.45, '#00ffaa', false);
-          // Also draw bright neon mint overlay directly
           const a = poly[i], b = poly[i + 1];
           const len = Math.hypot(b[0]-a[0], b[1]-a[1], b[2]-a[2]);
           const steps = Math.max(1, Math.ceil(len / 12));
@@ -878,45 +1278,136 @@ function render(time) {
     }
   }
 
-  // 2. PCB + 4 M3x20 Brass Standoffs
+  // 2. PCB + 4 Welded Brass M3 Nuts + 4 White M3x20+6 Nylon Standoffs + 4 M3x6 Screws
   if (showPcb) {
+    const aPcb = modAlpha('pcb', 0.88);
     const pz = PCB_Z + ex * 28;
-    // 4 Standoffs stay anchored near bottom or lift slightly
+    const standZ0 = 1.6 + ex * 6;
+    const standZ1 = standZ0 + 20.4;
     for (const hx of [-PCB_HX, PCB_HX]) {
       for (const hy of [-PCB_HY, PCB_HY]) {
-        pushCylinderZ(drawables, hx, hy, 1.5, PCB_Z + ex * 10, 2.3, 8, '#d4a438', '#7d5b10', 0.92);
+        // Welded 59 brass hex nut on R7 (Z=0)
+        if (showMounts || showSolder) {
+          pushCylinderZ(drawables, hx, hy, -1.5, 1.8, 3.1, 6, '#e3b341', '#7d5b10', modAlpha('pcb', 0.96));
+        }
+        // White hexagonal nylon standoff M3x20+6
+        pushCylinderZ(drawables, hx, hy, standZ0, standZ1, 2.7, 6, '#eef4fa', '#8ca4bd', modAlpha('pcb', 0.95));
+        // Top M3x6 stainless screw cap above PCB
+        if (showMounts) {
+          pushCylinderZ(drawables, hx, hy, pz + 1.8 + ex * 9, pz + 4.0 + ex * 9, 2.5, 10, '#cfd9e3', '#5c6b7a', modAlpha('pcb', 0.96));
+          if (ex > 0.05) {
+            pushDashedLine3D(drawables, [hx, hy, 0], [hx, hy, pz + 4.0 + ex * 9], '#39f0ff', modAlpha('pcb', 0.72));
+          }
+        }
       }
     }
+    // Kapton/fishpaper insulation layer under PCB
+    if (showMounts) {
+      pushBox(drawables, -38.5, -34.5, pz - 0.8, 38.5, 34.5, pz, '#4a3a18', '#b88a28', modAlpha('pcb', 0.62));
+    }
     // PCB slab (78x70x1.6)
-    pushBox(drawables, -39, -35, pz, 39, 35, pz + 1.8, '#1e6b34', '#3fb950', 0.86);
-    // ESP32-S3 module on top of PCB
-    pushBox(drawables, -32, -14, pz + 3.5, 31, 14, pz + 8.5, '#222b38', '#58a6ff', 0.88);
-    // Right side Type-C & Power Switch indicators
-    pushBox(drawables, 35, 13, pz + 1.8, 41.5, 22, pz + 5.5, '#b8c4d4', '#e6edf3', 0.92); // Type-C
-    pushBox(drawables, 36, -15, pz + 1.8, 42.5, -7, pz + 5.0, '#d29922', '#f0c36d', 0.92); // SW1
+    pushBox(drawables, -39, -35, pz, 39, 35, pz + 1.8, '#1e6b34', '#3fb950', aPcb);
+    // ESP32-S3 module
+    pushBox(drawables, -32, -14, pz + 3.5, 31, 14, pz + 8.5, '#222b38', '#58a6ff', aPcb);
+    // Right side Type-C & Power Switch
+    pushBox(drawables, 35, 13, pz + 1.8, 41.5, 22, pz + 5.5, '#b8c4d4', '#e6edf3', aPcb);
+    pushBox(drawables, 36, -15, pz + 1.8, 42.5, -7, pz + 5.0, '#d29922', '#f0c36d', aPcb);
   }
 
-  // 3. Lower Electronics (18650, GS28 Speaker, Dual N20 Motors)
+  // 3. Lower Electronics (18650 Battery, GS28 Speaker, Dual N20 Motors) + Mounting Clamps
   if (showLow) {
     const lz = -ex * 18;
-    // 18650 battery
-    pushCylinderX(drawables, -32.5, 32.5, 23, 10 + lz, 9.0, 14, '#c93c37', '#ff7b72', 0.88);
-    // GS28 speaker
-    pushBox(drawables, -14, -35, 1.5 + lz, 14, -7, 14.5 + lz, '#3a342a', '#d29922', 0.88);
-    // Dual N20 motors
-    pushBox(drawables, -41, N20_Y - 6, N20_Z - 5 + lz, -17, N20_Y + 6, N20_Z + 5 + lz, '#6b4fa8', '#bc8cff', 0.88);
-    pushBox(drawables,  17, N20_Y - 6, N20_Z - 5 + lz,  41, N20_Y + 6, N20_Z + 5 + lz, '#6b4fa8', '#bc8cff', 0.88);
+
+    // 3A. 18650 Battery + 2 elastic copper wire clips over S7 & rear R7
+    const aBat = modAlpha('battery', 0.90);
+    pushCylinderX(drawables, -32.5, 32.5, 23, 10 + lz, 9.0, 14, '#c93c37', '#ff7b72', aBat);
+    if (showMounts) {
+      const batClipAlpha = modAlpha('battery', 0.96);
+      const batGlow = activeMountId === 'battery' ? `rgba(57,240,255,${0.32 + pulse*0.25})` : null;
+      // 2 insulation sleeves on S7 & rear R7
+      pushRod3D(drawables, [-29, 13, 0], [-15, 13, 0], 1.45, '#242b36', false, batClipAlpha);
+      pushRod3D(drawables, [ 15, 13, 0], [ 29, 13, 0], 1.45, '#242b36', false, batClipAlpha);
+      pushRod3D(drawables, [-29, PCB_HY, 0], [-15, PCB_HY, 0], 1.55, '#242b36', false, batClipAlpha);
+      pushRod3D(drawables, [ 15, PCB_HY, 0], [ 29, PCB_HY, 0], 1.55, '#242b36', false, batClipAlpha);
+      // 2 semicircular elastic copper wire / zip-tie straps wrapping over battery
+      for (const cx of [-22, 22]) {
+        const arc = [[cx, 13, 0]];
+        for (let k = 0; k <= 12; k++) {
+          const ang = Math.PI - (Math.PI * k) / 12; // from front (180°) over top (90°) to rear (0°)
+          arc.push([cx, 23 + 9.6 * Math.cos(ang), 10 + lz + 9.6 * Math.sin(ang)]);
+        }
+        arc.push([cx, PCB_HY, 0]);
+        pushWirePath(drawables, arc, 0.92, '#38e8ff', batClipAlpha, batGlow);
+      }
+    }
+
+    // 3B. GS28 Speaker + EVA foam pad + 4 corner zip-tie lashings to S6
+    const aSpk = modAlpha('speaker', 0.90);
+    pushBox(drawables, -14, -35, 1.8 + lz, 14, -7, 14.5 + lz, '#3a342a', '#d29922', aSpk);
+    if (showMounts) {
+      const spkAlpha = modAlpha('speaker', 0.96);
+      const spkGlow = activeMountId === 'speaker' ? `rgba(57,240,255,${0.32 + pulse*0.25})` : null;
+      // EVA foam anti-vibration pad underneath
+      pushBox(drawables, -13.5, -34, 0.7 + lz, 13.5, -8, 1.8 + lz, '#202630', '#6e7b8b', spkAlpha);
+      // 4 corner tie loops binding GS28 ears onto left/right S6 rods
+      for (const sx of [-1, 1]) {
+        for (const ty of [-32.5, -9.5]) {
+          const xEar = sx * 12.2;
+          const xRod = sx * 14.5;
+          pushWirePath(drawables, [
+            [xEar, ty, 3.6 + lz],
+            [xRod + sx * 1.4, ty, 2.2 + lz * 0.5],
+            [xRod + sx * 1.4, ty, -1.5],
+            [xRod - sx * 1.2, ty, -1.5],
+            [xEar, ty, 1.8 + lz],
+          ], 0.78, '#38e8ff', spkAlpha, spkGlow);
+        }
+      }
+    }
+
+    // 3C. Dual N20 Motors + 2 U-shaped copper clamps per motor + tape wrap + D-shaft
+    const aMot = modAlpha('motors', 0.90);
+    pushBox(drawables, -41, N20_Y - 6, N20_Z - 5 + lz, -17, N20_Y + 6, N20_Z + 5 + lz, '#6b4fa8', '#bc8cff', aMot);
+    pushBox(drawables,  17, N20_Y - 6, N20_Z - 5 + lz,  41, N20_Y + 6, N20_Z + 5 + lz, '#6b4fa8', '#bc8cff', aMot);
+    // D-shafts sticking out 10mm from ±41 to ±51
+    pushCylinderX(drawables, -51, -41, N20_Y, N20_Z + lz, 1.5, 10, '#cfd9e3', '#6e7b8b', aMot);
+    pushCylinderX(drawables,  41,  51, N20_Y, N20_Z + lz, 1.5, 10, '#cfd9e3', '#6e7b8b', aMot);
+    if (showMounts) {
+      const mAlpha = modAlpha('motors', 0.96);
+      const mGlow = activeMountId === 'motors' ? `rgba(57,240,255,${0.32 + pulse*0.25})` : null;
+      for (const side of [-1, 1]) {
+        // Electrical tape insulation band around motor middle
+        pushBox(drawables,
+          Math.min(side * 25, side * 32), N20_Y - 6.4, N20_Z - 5.4 + lz,
+          Math.max(side * 25, side * 32), N20_Y + 6.4, N20_Z + 5.4 + lz,
+          '#1b2028', '#6e7b8b', mAlpha
+        );
+        // Two U-shaped "门" copper wire clamps welded onto bottom frame (Z=0)
+        for (const cx of [side * 22, side * 35]) {
+          pushWirePath(drawables, [
+            [cx, N20_Y - 7.0, 0],
+            [cx, N20_Y - 7.0, N20_Z + 5.8 + lz],
+            [cx, N20_Y + 7.0, N20_Z + 5.8 + lz],
+            [cx, N20_Y + 7.0, 0],
+          ], 0.95, '#38e8ff', mAlpha, mGlow);
+          // Welded anchor foot connecting clamp base to mid beam R7 (Y=-1)
+          pushRod3D(drawables, [cx, N20_Y + 7.0, 0], [cx, -1.0, 0], 0.85, '#38e8ff', false, mAlpha);
+        }
+      }
+    }
   }
 
-  // 4. Top / Front Modules (2.42" OLED, OV2640, ES7210 Mic Ring)
+  // 4. Top / Front Modules (2.42" OLED, OV2640, ES7210 Mic Ring) + Mounting Hooks & Sleeves
   if (showTop) {
-    // 2.42" OLED panel on 15° front slope
     const dyFront = -ex * 24;
+
+    // 4A. 2.42" OLED panel on 15° front slope
+    const aOled = modAlpha('oled', 0.86);
     const oledPts = [
-      [-35, frontY(53) + dyFront, 53],
-      [ 35, frontY(53) + dyFront, 53],
-      [ 35, frontY(79) + dyFront, 79],
-      [-35, frontY(79) + dyFront, 79],
+      [-35, frontY(53) + 1.5 + dyFront, 53],
+      [ 35, frontY(53) + 1.5 + dyFront, 53],
+      [ 35, frontY(79) + 1.5 + dyFront, 79],
+      [-35, frontY(79) + 1.5 + dyFront, 79],
     ].map(project);
     if (oledPts.every(Boolean)) {
       const avgZ = oledPts.reduce((s, p) => s + p.z, 0) / 4;
@@ -924,16 +1415,17 @@ function render(time) {
         z: avgZ,
         draw: () => {
           ctx.save();
+          ctx.globalAlpha = aOled;
           ctx.beginPath();
           ctx.moveTo(oledPts[0].x, oledPts[0].y);
           oledPts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
           ctx.closePath();
-          ctx.fillStyle = 'rgba(20, 48, 88, 0.72)';
+          ctx.fillStyle = 'rgba(20, 48, 88, 0.78)';
           ctx.fill();
           ctx.strokeStyle = '#58a6ff';
           ctx.lineWidth = 1.6;
           ctx.stroke();
-          // Cute Wall-E eyes on OLED!
+          // Wall-E eyes on OLED
           const cx = (oledPts[0].x + oledPts[2].x) * 0.5;
           const cy = (oledPts[0].y + oledPts[2].y) * 0.5;
           const eyeR = Math.max(3, Math.hypot(oledPts[1].x - oledPts[0].x, oledPts[1].y - oledPts[0].y) * 0.13);
@@ -946,17 +1438,44 @@ function render(time) {
         }
       });
     }
+    if (showMounts) {
+      const oAlpha = modAlpha('oled', 0.96);
+      const oGlow = activeMountId === 'oled' ? `rgba(57,240,255,${0.32 + pulse*0.25})` : null;
+      // EVA foam insulation pads along top & bottom S1 rails
+      for (const sz of [53, 79]) {
+        const fy = frontY(sz);
+        pushBox(drawables, -33, fy + 0.5, sz - 1.4, 33, fy + 2.0, sz + 1.4, '#1e242e', '#6e7b8b', oAlpha);
+      }
+      // 4 L-shaped copper retaining hooks welded onto S1 wrapping behind OLED PCB
+      for (const hx of [-26, 26]) {
+        // Top S1 hooks (wrapping down behind top edge)
+        const fyT = frontY(79);
+        pushWirePath(drawables, [
+          [hx, fyT, 79],
+          [hx, fyT + 5.2, 79],
+          [hx, fyT + 5.2, 74.5],
+        ], 0.88, '#38e8ff', oAlpha, oGlow);
+        // Bottom S1 hooks (wrapping up behind bottom edge)
+        const fyB = frontY(53);
+        pushWirePath(drawables, [
+          [hx, fyB, 53],
+          [hx, fyB + 5.2, 53],
+          [hx, fyB + 5.2, 57.5],
+        ], 0.88, '#38e8ff', oAlpha, oGlow);
+      }
+    }
 
-    // OV2640 Lens cylinder at chin
+    // 4B. OV2640 Camera Module + S3 ring friction tape + S2 EVA pads & rear clips
+    const aCam = modAlpha('camera', 0.86);
     const camY = frontY(42) + dyFront;
-    pushBox(drawables, -13, camY + 1, 30, 13, camY + 5, 52, '#2d233a', '#bc8cff', 0.78);
-    // Lens front ring
-    const lensP = project([0, camY - 2, 42]);
+    pushBox(drawables, -13, camY + 1.5, 30, 13, camY + 5.5, 52, '#2d233a', '#bc8cff', aCam);
+    const lensP = project([0, camY - 1.5, 42]);
     if (lensP) {
       drawables.push({
         z: lensP.z - 2,
         draw: () => {
           ctx.save();
+          ctx.globalAlpha = aCam;
           ctx.beginPath();
           ctx.arc(lensP.x, lensP.y, 7.2 * lensP.scale, 0, Math.PI * 2);
           ctx.fillStyle = '#141923';
@@ -972,11 +1491,25 @@ function render(time) {
         }
       });
     }
+    if (showMounts) {
+      const cAlpha = modAlpha('camera', 0.96);
+      const cGlow = activeMountId === 'camera' ? `rgba(57,240,255,${0.32 + pulse*0.25})` : null;
+      const fyC = frontY(42);
+      // 2 EVA pads + rear retaining hooks on left/right S2 rods
+      for (const sx of [-1, 1]) {
+        pushBox(drawables, Math.min(sx*9, sx*13.5), fyC + 0.5, 39.5, Math.max(sx*9, sx*13.5), fyC + 2.0, 44.5, '#1e242e', '#6e7b8b', cAlpha);
+        pushWirePath(drawables, [
+          [sx * 14.5, fyC, 42],
+          [sx * 14.5, fyC + 6.5, 42],
+          [sx * 10.5, fyC + 6.5, 42],
+        ], 0.88, '#38e8ff', cAlpha, cGlow);
+      }
+    }
 
-    // ES7210 4-mic circular board at top
-    const mz = Z_TOP + 2.5 + ex * 28;
-    pushCylinderZ(drawables, 0, MIC_CY, mz, mz + 2.2, 27.5, 24, '#1b4728', '#56d364', 0.85);
-    // 12 representative WS2812 glowing LED dots on top ring
+    // 4C. ES7210 4-mic circular board at top + 4 heat-shrink sleeves + 4 edge clips + 135° arrow
+    const aMic = modAlpha('mic', 0.88);
+    const mz = Z_TOP + 2.8 + ex * 28;
+    pushCylinderZ(drawables, 0, MIC_CY, mz, mz + 2.2, 27.5, 24, '#1b4728', '#56d364', aMic);
     for (let i = 0; i < 12; i++) {
       const a = (2 * Math.PI * i) / 12 + (time || 0) * 0.0012;
       const lp = project([22.5 * Math.cos(a), MIC_CY + 22.5 * Math.sin(a), mz + 2.5]);
@@ -985,6 +1518,7 @@ function render(time) {
           z: lp.z - 1,
           draw: () => {
             ctx.save();
+            ctx.globalAlpha = aMic;
             ctx.beginPath();
             ctx.arc(lp.x, lp.y, Math.max(1.8, 1.8 * lp.scale), 0, Math.PI * 2);
             ctx.fillStyle = `hsl(${(i * 30 + (time || 0) * 0.05) % 360}, 90%, 65%)`;
@@ -994,27 +1528,121 @@ function render(time) {
         });
       }
     }
-  }
-
-  // 5. Left & Right Chain-Sprocket Tracks
-  if (showTrack) {
-    const txOff = ex * 26;
-    for (const side of [-1, 1]) {
-      const xIn = side * (W / 2 + 3.0 + txOff);
-      const xOut = side * (W / 2 + 11.5 + txOff);
-      const xa = Math.min(xIn, xOut), xb = Math.max(xIn, xOut);
-      // Big front sprocket & Small rear sprocket
-      pushCylinderX(drawables, xa, xb, N20_Y, N20_Z, 16.0, 16, '#4c5664', '#9aa6b4', 0.72);
-      pushCylinderX(drawables, xa, xb, SMALL_Y, SMALL_Z, 10.0, 14, '#4c5664', '#9aa6b4', 0.72);
-      // Chain belt top & bottom straight lines
-      const xm = (xa + xb) * 0.5;
-      pushRod3D(drawables, [xm, N20_Y, N20_Z - 16.0], [xm, SMALL_Y, SMALL_Z - 10.0], 1.4, '#8b949e', false);
-      pushRod3D(drawables, [xm, N20_Y + 3, N20_Z + 15.8], [xm, SMALL_Y + 2, SMALL_Z + 9.8], 1.4, '#8b949e', false);
+    if (showMounts) {
+      const mcAlpha = modAlpha('mic', 0.96);
+      const mcGlow = activeMountId === 'mic' ? `rgba(57,240,255,${0.32 + pulse*0.25})` : null;
+      // 4 black heat-shrink vibration-damping sleeves on S5a copper ring + 4 retaining clips
+      for (const deg of [45, 135, 225, 315]) {
+        const a0 = (deg - 10) * Math.PI / 180;
+        const a1 = (deg + 10) * Math.PI / 180;
+        const am = deg * Math.PI / 180;
+        const sleevePts = [];
+        for (let k = 0; k <= 4; k++) {
+          const aa = a0 + (a1 - a0) * (k / 4);
+          sleevePts.push([MIC_R * Math.cos(aa), MIC_CY + MIC_R * Math.sin(aa), Z_TOP + 2]);
+        }
+        pushWirePath(drawables, sleevePts, 1.55, '#1d242e', mcAlpha);
+        // Small cyan clip claw hooking over board rim
+        pushWirePath(drawables, [
+          [(MIC_R + 0.5) * Math.cos(am), MIC_CY + (MIC_R + 0.5) * Math.sin(am), Z_TOP + 1.5],
+          [(MIC_R + 0.8) * Math.cos(am), MIC_CY + (MIC_R + 0.8) * Math.sin(am), Z_TOP + 5.6 + ex * 10],
+          [(MIC_R - 3.5) * Math.cos(am), MIC_CY + (MIC_R - 3.5) * Math.sin(am), Z_TOP + 5.6 + ex * 10],
+        ], 0.8, '#38e8ff', mcAlpha, mcGlow);
+      }
+      // 135° Forward orientation arrow on top of ES7210 board pointing toward -Y (front)
+      pushWirePath(drawables, [
+        [0, MIC_CY + 4, mz + 2.8],
+        [0, MIC_CY - 19, mz + 2.8],
+      ], 0.85, '#ffe082', mcAlpha);
+      pushWirePath(drawables, [
+        [-4.5, MIC_CY - 13.5, mz + 2.8],
+        [0, MIC_CY - 19, mz + 2.8],
+        [4.5, MIC_CY - 13.5, mz + 2.8],
+      ], 0.85, '#ffe082', mcAlpha);
+      const arrowTipS = project([0, MIC_CY - 22, mz + 4.5]);
+      if (arrowTipS) {
+        drawables.push({
+          z: arrowTipS.z - 2,
+          draw: () => {
+            ctx.save();
+            ctx.globalAlpha = mcAlpha;
+            ctx.font = 'bold 10px Consolas, "Microsoft YaHei", sans-serif';
+            ctx.fillStyle = '#ffe082';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('135°朝前', arrowTipS.x, arrowTipS.y);
+            ctx.restore();
+          }
+        });
+      }
     }
   }
 
-  // 6. Solder joints & Welded M3 brass nuts
+  // 5. Left & Right Chain-Sprocket Tracks + Reversed Flange & Rear 3-Nylon-Tube Stack
+  if (showTrack) {
+    const aTrk = modAlpha('tracks', 0.78);
+    const aTrkHw = modAlpha('tracks', 0.96);
+    const txOff = ex * 26;
+    for (const side of [-1, 1]) {
+      const wallX = side * (W / 2);
+
+      // Rear welded M3 brass nut on R8 (always on wallX)
+      if (showMounts || showSolder) {
+        pushCylinderX(drawables, wallX - side * 1.4, wallX + side * 1.6, SMALL_Y, SMALL_Z, 3.0, 6, '#e3b341', '#6e4e08', aTrkHw);
+      }
+
+      // Front reversed flange coupling (boss inward on D-shaft, plate outward)
+      if (showMounts) {
+        const flgShift = txOff * 0.42;
+        const bossA = wallX + side * (1.8 + flgShift);
+        const bossB = wallX + side * (8.5 + flgShift);
+        const plateB = wallX + side * (10.5 + flgShift);
+        pushCylinderX(drawables, Math.min(bossA, bossB), Math.max(bossA, bossB), N20_Y, N20_Z, 5.2, 12, '#4da6ff', '#bfe0ff', aTrkHw);
+        pushCylinderX(drawables, Math.min(bossB, plateB), Math.max(bossB, plateB), N20_Y, N20_Z, 10.6, 16, '#4da6ff', '#bfe0ff', aTrkHw);
+      }
+
+      // Rear axial stack: 2 white nylon tubes (8.5mm coplanar spacer) + 3rd white nylon sleeve + M3x16 screw
+      if (showMounts) {
+        const sp1A = wallX + side * (1.8 + txOff * 0.25);
+        const sp1B = wallX + side * (10.1 + txOff * 0.55);
+        pushCylinderX(drawables, Math.min(sp1A, sp1B), Math.max(sp1A, sp1B), SMALL_Y, SMALL_Z, 3.0, 10, '#eef4fa', '#8ca4bd', aTrkHw);
+        // 3rd nylon free-spin sleeve inside small sprocket
+        const slvA = wallX + side * (10.3 + txOff * 0.92);
+        const slvB = wallX + side * (14.3 + txOff * 0.92);
+        pushCylinderX(drawables, Math.min(slvA, slvB), Math.max(slvA, slvB), SMALL_Y, SMALL_Z, 3.0, 10, '#ffffff', '#39d0d8', aTrkHw);
+        // Outer M3x16 screw head
+        const scA = wallX + side * (14.6 + txOff * 1.25);
+        const scB = wallX + side * (17.2 + txOff * 1.25);
+        pushCylinderX(drawables, Math.min(scA, scB), Math.max(scA, scB), SMALL_Y, SMALL_Z, 2.8, 10, '#cfd9e3', '#5c6b7a', aTrkHw);
+        if (ex > 0.05) {
+          pushDashedLine3D(drawables, [wallX, SMALL_Y, SMALL_Z], [scB, SMALL_Y, SMALL_Z], '#39f0ff', aTrkHw * 0.75);
+          pushDashedLine3D(drawables, [wallX, N20_Y, N20_Z], [wallX + side * (16 + txOff), N20_Y, N20_Z], '#4da6ff', aTrkHw * 0.75);
+        }
+      }
+
+      const xIn = wallX + side * (10.0 + txOff);
+      const xOut = wallX + side * (14.2 + txOff);
+      const xa = Math.min(xIn, xOut), xb = Math.max(xIn, xOut);
+      // Big front sprocket & Small rear sprocket (coplanar at X = ±53.7mm)
+      pushCylinderX(drawables, xa, xb, N20_Y, N20_Z, 15.2, 16, '#4c5664', '#9aa6b4', aTrk);
+      pushCylinderX(drawables, xa, xb, SMALL_Y, SMALL_Z, 9.6, 14, '#4c5664', '#9aa6b4', aTrk);
+      // 2 drive screw heads on big sprocket
+      if (showMounts) {
+        const dsA = wallX + side * (14.2 + txOff * 1.12);
+        const dsB = wallX + side * (15.8 + txOff * 1.12);
+        pushCylinderX(drawables, Math.min(dsA, dsB), Math.max(dsA, dsB), N20_Y - 8, N20_Z, 1.8, 8, '#ffe082', '#9e7410', aTrkHw);
+        pushCylinderX(drawables, Math.min(dsA, dsB), Math.max(dsA, dsB), N20_Y + 8, N20_Z, 1.8, 8, '#ffe082', '#9e7410', aTrkHw);
+      }
+      // Chain belt top & bottom straight runs
+      const xm = (xa + xb) * 0.5;
+      pushRod3D(drawables, [xm, N20_Y, N20_Z - 15.2], [xm, SMALL_Y, SMALL_Z - 9.6], 1.35, '#8b949e', false, aTrk);
+      pushRod3D(drawables, [xm, N20_Y + 2.5, N20_Z + 15.0], [xm, SMALL_Y + 1.5, SMALL_Z + 9.4], 1.35, '#8b949e', false, aTrk);
+    }
+  }
+
+  // 6. Solder joints
   if (showSolder) {
+    const sAlpha = activeMount ? 0.3 : 0.92;
     SOLDER_JOINTS.forEach(p => {
       const s = project(p);
       if (!s) return;
@@ -1022,30 +1650,13 @@ function render(time) {
         z: s.z - 0.5,
         draw: () => {
           ctx.save();
+          ctx.globalAlpha = sAlpha;
           ctx.beginPath();
-          ctx.arc(s.x, s.y, Math.max(2.2, 2.0 * s.scale), 0, Math.PI * 2);
+          ctx.arc(s.x, s.y, Math.max(2.1, 1.9 * s.scale), 0, Math.PI * 2);
           ctx.fillStyle = '#e6edf3';
           ctx.fill();
           ctx.strokeStyle = '#484f58';
           ctx.lineWidth = 0.8;
-          ctx.stroke();
-          ctx.restore();
-        }
-      });
-    });
-    WELDED_NUTS.forEach(n => {
-      const s = project(n.p);
-      if (!s) return;
-      drawables.push({
-        z: s.z - 1.0,
-        draw: () => {
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, Math.max(3.5, 3.0 * s.scale), 0, Math.PI * 2);
-          ctx.fillStyle = '#e3b341';
-          ctx.fill();
-          ctx.strokeStyle = '#6e4e08';
-          ctx.lineWidth = 1.2;
           ctx.stroke();
           ctx.restore();
         }
@@ -1057,7 +1668,7 @@ function render(time) {
   drawables.sort((a, b) => b.z - a.z);
   for (const d of drawables) d.draw();
 
-  // 7. Labels overlay on top
+  // 7. Rod Labels overlay
   if (showLabels) {
     ctx.save();
     ctx.font = 'bold 11px Consolas, "Microsoft YaHei", monospace';
@@ -1081,14 +1692,13 @@ function render(time) {
     ctx.restore();
   }
 
-  // 7B. Bent-corner angle markers & per-segment length labels overlay
+  // 7B. Bent-corner angle markers & segment length labels
   if (bentBadgesToDraw.length > 0) {
     ctx.save();
     ctx.font = 'bold 11px "Microsoft YaHei", Consolas, sans-serif';
     bentBadgesToDraw.forEach(bd => {
       const s = project(bd.p);
       if (!s) return;
-      // White glowing corner ring
       ctx.beginPath();
       ctx.arc(s.x, s.y, 6.2, 0, Math.PI * 2);
       ctx.fillStyle = '#ffffff';
@@ -1096,7 +1706,6 @@ function render(time) {
       ctx.strokeStyle = '#00d98e';
       ctx.lineWidth = 2.4;
       ctx.stroke();
-      // Angle pill above corner
       const tw = ctx.measureText(bd.lbl).width + 10;
       ctx.fillStyle = 'rgba(7, 36, 28, 0.94)';
       ctx.strokeStyle = '#4dffbf';
@@ -1135,22 +1744,162 @@ function render(time) {
     ctx.restore();
   }
 
+  // 8. Module Mounting 3D Leader Lines & Callout Cards
+  calloutHitBoxes = [];
+  if (showCallouts && !activeBentHL) {
+    const centerS = project(CENTER) || { x: cw * 0.5, y: ch * 0.5 };
+    const items = [];
+    MOUNT_CATALOG.forEach(m => {
+      if (activeMountId && activeMountId !== m.id) return;
+      const anchor3D = m.anchor(ex);
+      const s = project(anchor3D);
+      if (!s) return;
+      // Compute radial outward placement so labels sit cleanly outside the robot frame
+      let dx = s.x - centerS.x;
+      let dy = s.y - centerS.y;
+      const len = Math.hypot(dx, dy);
+      if (len < 12) {
+        dx = m.calloutDir[0];
+        dy = m.calloutDir[1];
+      } else {
+        dx = dx / len * 0.65 + m.calloutDir[0] * 0.35;
+        dy = dy / len * 0.65 + m.calloutDir[1] * 0.35;
+      }
+      const isRight = dx >= 0;
+      const boxW = 214;
+      const boxH = 38;
+      const marginX = Math.max(210, Math.min(cw * 0.30, 305));
+      let bx = isRight
+        ? Math.min(cw - boxW - 14, Math.max(s.x + 48, centerS.x + marginX - 24))
+        : Math.max(14, Math.min(s.x - boxW - 48, centerS.x - marginX - boxW + 24));
+      let by = Math.max(82, Math.min(ch - 90, s.y + dy * 46 - boxH * 0.5));
+      items.push({ m, s, bx, by, bw: boxW, bh: boxH, isRight });
+    });
+
+    // De-overlap vertically per side (left column & right column)
+    for (const sideFlag of [false, true]) {
+      const grp = items.filter(it => it.isRight === sideFlag).sort((a, b) => a.by - b.by);
+      const minGap = 46;
+      for (let i = 1; i < grp.length; i++) {
+        if (grp[i].by < grp[i - 1].by + minGap) {
+          grp[i].by = grp[i - 1].by + minGap;
+        }
+      }
+      // Pull back up if bottom overflows
+      for (let i = grp.length - 1; i >= 0; i--) {
+        const maxY = ch - (lockedMountId ? 205 : 88) - (grp.length - 1 - i) * minGap;
+        if (grp[i].by > maxY) grp[i].by = Math.max(78, maxY);
+      }
+    }
+
+    ctx.save();
+    items.forEach(it => {
+      const { m, s, bx, by, bw, bh, isRight } = it;
+      const isSel = activeMountId === m.id;
+      const edgeX = isRight ? bx : bx + bw;
+      const edgeY = by + bh * 0.5;
+      const elbowX = isRight ? edgeX - 14 : edgeX + 14;
+
+      // Leader line
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(elbowX, edgeY);
+      ctx.lineTo(edgeX, edgeY);
+      ctx.strokeStyle = isSel ? '#39f0ff' : m.color;
+      ctx.lineWidth = isSel ? 2.1 : 1.35;
+      ctx.globalAlpha = isSel ? 1.0 : 0.85;
+      ctx.stroke();
+
+      // Anchor pin dot on the 3D fixing point
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, isSel ? 5.6 : 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = isSel ? '#39f0ff' : m.color;
+      ctx.fill();
+      ctx.strokeStyle = '#0b1017';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Callout card
+      ctx.globalAlpha = 1.0;
+      ctx.fillStyle = isSel ? 'rgba(12, 34, 52, 0.96)' : 'rgba(13, 21, 33, 0.90)';
+      ctx.strokeStyle = isSel ? '#39f0ff' : m.color;
+      ctx.lineWidth = isSel ? 1.8 : 1.1;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Left accent bar
+      ctx.fillStyle = m.color;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, 4, bh, [6, 0, 0, 6]);
+      ctx.fill();
+
+      // Title
+      ctx.font = 'bold 11.5px "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = '#f4f8fc';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(m.calloutTitle, bx + 10, by + 4);
+
+      // Rod badge on top-right
+      ctx.font = 'bold 10px Consolas, "Microsoft YaHei", monospace';
+      ctx.fillStyle = '#ffb37b';
+      ctx.textAlign = 'right';
+      ctx.fillText(m.rodTag, bx + bw - 7, by + 5);
+
+      // Subtitle (how it fixes)
+      ctx.font = '10.5px "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = isSel ? '#9bf4ff' : '#a9bfd6';
+      ctx.textAlign = 'left';
+      ctx.fillText(m.calloutSub, bx + 10, by + 20);
+
+      calloutHitBoxes.push({ id: m.id, x: bx, y: by, w: bw, h: bh });
+    });
+    ctx.restore();
+  }
+
   requestAnimationFrame(render);
 }
 
 // ==================== 6. 鼠标/触摸控制与侧边栏 ====================
-let isDragging = false, dragBtn = 0, lastX = 0, lastY = 0;
+let isDragging = false, dragBtn = 0, lastX = 0, lastY = 0, downX = 0, downY = 0;
+
+function hitCallout(mx, my) {
+  for (let i = calloutHitBoxes.length - 1; i >= 0; i--) {
+    const b = calloutHitBoxes[i];
+    if (mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h) return b.id;
+  }
+  return null;
+}
 
 canvas.addEventListener('mousedown', e => {
   isDragging = true;
   dragBtn = e.button;
-  lastX = e.clientX;
-  lastY = e.clientY;
+  lastX = downX = e.clientX;
+  lastY = downY = e.clientY;
+  camTarget = null;
   if (autoRotate) toggleAuto(false);
 });
-window.addEventListener('mouseup', () => { isDragging = false; });
-window.addEventListener('mousemove', e => {
+window.addEventListener('mouseup', e => {
   if (!isDragging) return;
+  isDragging = false;
+  // Detect click (not drag) on canvas callout cards
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) < 5) {
+    const rect = canvas.getBoundingClientRect();
+    const hitId = hitCallout(e.clientX - rect.left, e.clientY - rect.top);
+    if (hitId) {
+      selectMount(hitId, true);
+    }
+  }
+});
+window.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  if (!isDragging) {
+    const hitId = hitCallout(e.clientX - rect.left, e.clientY - rect.top);
+    canvas.style.cursor = hitId ? 'pointer' : 'grab';
+    return;
+  }
   const dx = e.clientX - lastX, dy = e.clientY - lastY;
   lastX = e.clientX; lastY = e.clientY;
   if (dragBtn === 2 || e.shiftKey) {
@@ -1164,14 +1913,15 @@ window.addEventListener('mousemove', e => {
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('wheel', e => {
   e.preventDefault();
+  camTarget = null;
   dist = Math.max(120, Math.min(520, dist + e.deltaY * 0.22));
 }, { passive: false });
 
-// Touch support
 canvas.addEventListener('touchstart', e => {
   if (e.touches.length === 1) {
     isDragging = true; dragBtn = 0;
     lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+    camTarget = null;
     if (autoRotate) toggleAuto(false);
   }
 }, { passive: true });
@@ -1187,30 +1937,150 @@ canvas.addEventListener('touchend', () => { isDragging = false; });
 
 function setView(mode) {
   toggleAuto(false);
-  panX = 0; panY = 0;
-  if (mode === 'iso')    { yaw = -0.58; pitch = 0.34; dist = 250; }
-  if (mode === 'front')  { yaw = 0.0;   pitch = 0.0;  dist = 240; }
-  if (mode === 'right')  { yaw = -Math.PI/2; pitch = 0.0; dist = 240; }
-  if (mode === 'top')    { yaw = 0.0;   pitch = 1.42; dist = 245; }
-  if (mode === 'bottom') { yaw = 0.35;  pitch = -1.25; dist = 245; }
+  if (mode === 'iso')    camTarget = { yaw: -0.58, pitch: 0.34, dist: 265, panX: 0, panY: 0 };
+  if (mode === 'front')  camTarget = { yaw: 0.0,   pitch: 0.02, dist: 245, panX: 0, panY: 0 };
+  if (mode === 'right')  camTarget = { yaw: -Math.PI/2, pitch: 0.02, dist: 245, panX: 0, panY: 0 };
+  if (mode === 'top')    camTarget = { yaw: 0.0,   pitch: 1.42, dist: 250, panX: 0, panY: 0 };
+  if (mode === 'bottom') camTarget = { yaw: 0.35,  pitch: -1.22, dist: 250, panX: 0, panY: 0 };
 }
 
 function toggleAuto(force) {
   autoRotate = (typeof force === 'boolean') ? force : !autoRotate;
+  if (autoRotate) camTarget = null;
   document.getElementById('btn-auto').classList.toggle('active', autoRotate);
 }
 
-document.getElementById('explode').addEventListener('input', e => {
+const explodeSlider = document.getElementById('explode');
+explodeSlider.addEventListener('input', e => {
   explodeVal = Number(e.target.value) / 100;
+  updateExplodeBtn();
 });
 
-function clearHighlight() {
+function setExplode(v) {
+  explodeVal = v;
+  explodeSlider.value = Math.round(v * 100);
+  updateExplodeBtn();
+}
+
+function updateExplodeBtn() {
+  const btn = document.getElementById('btn-md-explode');
+  if (btn) btn.textContent = explodeVal > 0.12 ? '🧲 合拢' : '💥 拆开看';
+}
+
+function switchTab(tab) {
+  ['mount', 'rod', 'bent'].forEach(t => {
+    document.getElementById('tab-btn-' + t).classList.toggle('active', t === tab);
+    document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+  });
+  if (tab === 'rod') {
+    document.getElementById('chk-labels').checked = true;
+  }
+}
+
+function updateMountDetailPanel(mountId) {
+  const panel = document.getElementById('mount-detail');
+  const m = mountId ? MOUNT_CATALOG.find(x => x.id === mountId) : null;
+  if (!m) {
+    panel.classList.remove('visible');
+    return;
+  }
+  const badge = document.getElementById('md-badge');
+  badge.textContent = m.num;
+  badge.style.background = m.color + '30';
+  badge.style.color = m.color;
+  badge.style.border = '1px solid ' + m.color;
+  document.getElementById('md-name').textContent = m.name;
+  document.getElementById('md-rods').textContent = m.rodsDesc;
+  document.getElementById('md-hw').textContent = m.hwDesc;
+  document.getElementById('md-how').textContent = m.howDesc;
+  document.getElementById('md-warn').textContent = m.warn;
+  panel.style.borderColor = m.color;
+  panel.classList.add('visible');
+  updateExplodeBtn();
+}
+
+function selectMount(id, moveCamera = true) {
+  if (lockedMountId === id && moveCamera) {
+    clearHighlight();
+    return;
+  }
+  clearHighlight(false);
+  lockedMountId = id;
+  document.querySelectorAll('#mount-list .rod-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.id === id);
+  });
+  updateMountDetailPanel(id);
+  const m = MOUNT_CATALOG.find(x => x.id === id);
+  if (m && moveCamera) {
+    toggleAuto(false);
+    camTarget = { ...m.view };
+    // Ensure relevant layers are turned on when focusing a module
+    document.getElementById('chk-mounts').checked = true;
+    if (id === 'pcb') document.getElementById('chk-pcb').checked = true;
+    if (id === 'motors' || id === 'battery' || id === 'speaker') document.getElementById('chk-low').checked = true;
+    if (id === 'oled' || id === 'camera' || id === 'mic') document.getElementById('chk-top').checked = true;
+    if (id === 'tracks') document.getElementById('chk-track').checked = true;
+  }
+}
+
+function focusActiveMount() {
+  const m = MOUNT_CATALOG.find(x => x.id === lockedMountId);
+  if (m) {
+    toggleAuto(false);
+    camTarget = { ...m.view };
+  }
+}
+
+function toggleMountExplode() {
+  const m = MOUNT_CATALOG.find(x => x.id === lockedMountId);
+  if (explodeVal > 0.12) {
+    setExplode(0);
+  } else {
+    setExplode(m && m.suggestExplode > 0 ? m.suggestExplode : 0.35);
+  }
+}
+
+function clearHighlight(resetView = false) {
   lockedHighlight = null;
   highlightId = null;
   lockedBentHighlight = null;
   bentHighlightId = null;
+  lockedMountId = null;
+  hoverMountId = null;
   document.querySelectorAll('.rod-item').forEach(el => el.classList.remove('active'));
+  updateMountDetailPanel(null);
+  if (resetView) setView('iso');
 }
+
+// Populate 8-module mounting guide list
+const mountListEl = document.getElementById('mount-list');
+MOUNT_CATALOG.forEach(item => {
+  const div = document.createElement('div');
+  div.className = 'rod-item mount-item';
+  div.dataset.id = item.id;
+  div.innerHTML = `
+    <div class="mount-row-top">
+      <div>
+        <span class="badge" style="background:${item.color}28;color:${item.color};border:1px solid ${item.color}88;">${item.num}</span>
+        <b style="color:#edf3fa;">${item.name}</b>
+      </div>
+      <span class="mount-rod-tag">${item.rodTag}</span>
+    </div>
+    <div class="mount-short">${item.short}</div>
+  `;
+  div.addEventListener('mouseenter', () => {
+    if (!lockedMountId) {
+      hoverMountId = item.id;
+      updateMountDetailPanel(item.id);
+    }
+  });
+  div.addEventListener('mouseleave', () => {
+    hoverMountId = null;
+    updateMountDetailPanel(lockedMountId);
+  });
+  div.addEventListener('click', () => selectMount(item.id, true));
+  mountListEl.appendChild(div);
+});
 
 // Populate straight rod list
 const rodListEl = document.getElementById('rod-list');
@@ -1239,7 +2109,7 @@ ROD_CATALOG.forEach(item => {
   rodListEl.appendChild(div);
 });
 
-// Populate 20cm continuous-bend (免焊折弯) list
+// Populate 20cm continuous-bend list
 const bentListEl = document.getElementById('bent-list');
 BENT_CATALOG.forEach(item => {
   const div = document.createElement('div');
